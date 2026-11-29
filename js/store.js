@@ -8,9 +8,9 @@ import {
   calcItemSubtotal,
   todayISO,
   escapeHtml
-} from "./firebase.js?v=20261127";
-import { getProductIllustration } from "./icons.js?v=20261127";
-import { openReceiptModal } from "./receipt.js?v=20261127";
+} from "./firebase.js?v=20261129";
+import { getProductIllustration } from "./icons.js?v=20261129";
+import { openReceiptModal } from "./receipt.js?v=20261129";
 import {
   collection,
   addDoc,
@@ -332,7 +332,7 @@ async function loadCatalog() {
       allProducts = [...STARTER_CATALOG];
       catalogNotice.classList.remove("hidden");
       catalogNotice.innerHTML = `
-        <span>Mostrando catálogo base de Sanie 3D. Cuando cargues tus propios productos en <a href="./admin.html" style="text-decoration:underline;font-weight:700;">Panel Admin</a>, se mostrarán aquí automáticamente.</span>`;
+        <span>Mostrando catálogo base de Vértice. Cuando cargues tus propios productos en <a href="./admin.html" style="text-decoration:underline;font-weight:700;">Panel Admin</a>, se mostrarán aquí automáticamente.</span>`;
     }
   } catch (err) {
     console.warn("No se pudo leer el catálogo remoto, usando vista base:", err);

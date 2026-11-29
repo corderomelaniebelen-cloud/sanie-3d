@@ -14,8 +14,8 @@ import {
   formatMonthLabel,
   todayISO,
   escapeHtml
-} from "./firebase.js?v=20261127";
-import { openReceiptModal } from "./receipt.js?v=20261127";
+} from "./firebase.js?v=20261129";
+import { openReceiptModal } from "./receipt.js?v=20261129";
 import {
   GoogleAuthProvider,
   signInWithPopup,
@@ -368,7 +368,7 @@ document.getElementById("btnExportHistoryCsv").addEventListener("click", () => {
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = `sanie3d-historial-entregados-${todayISO()}.csv`;
+  a.download = `vertice-historial-entregados-${todayISO()}.csv`;
   a.click();
 });
 

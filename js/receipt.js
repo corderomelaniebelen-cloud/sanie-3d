@@ -8,7 +8,7 @@ import {
   calcOrderUnits,
   parseISODateLocal,
   escapeHtml
-} from "./firebase.js?v=20261127";
+} from "./firebase.js?v=20261129";
 
 let modalReady = false;
 let currentOrder = null;
@@ -140,8 +140,8 @@ function buildReceiptHtml(order) {
     <article class="receipt-sheet ${ticketMode ? "receipt-ticket" : ""}">
       <header class="rcp-head">
         <div>
-          <div class="rcp-brand">SANIE 3D</div>
-          <div class="rcp-tagline">Taller de Impresión 3D · Diseños Personalizados</div>
+          <img src="./assets/logo.png?v=20261129" alt="Vértice" class="rcp-logo" />
+          <div class="rcp-tagline">Impresión 3D · Diseños Personalizados</div>
         </div>
         <div class="rcp-doc-box">
           <span class="rcp-doc-label">COMPROBANTE DE PEDIDO</span>
@@ -186,7 +186,7 @@ function buildReceiptHtml(order) {
       </footer>
 
       <p class="rcp-legal">
-        Gracias por elegir Sanie 3D · Comprobante interno de pedido (documento no válido como factura fiscal).
+        ¡Gracias por elegir Vértice! · Comprobante interno de pedido (documento no válido como factura fiscal).
       </p>
     </article>`;
 }

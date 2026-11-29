@@ -19,9 +19,9 @@ import {
   todayISO,
   addDaysISO,
   escapeHtml
-} from "./firebase.js?v=20261127";
-import { getProductIllustration } from "./icons.js?v=20261127";
-import { openReceiptModal } from "./receipt.js?v=20261127";
+} from "./firebase.js?v=20261129";
+import { getProductIllustration } from "./icons.js?v=20261129";
+import { openReceiptModal } from "./receipt.js?v=20261129";
 import {
   GoogleAuthProvider,
   signInWithPopup,
@@ -918,7 +918,7 @@ document.getElementById("btnExportCsv").addEventListener("click", () => {
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = `sanie3d-pedidos-${todayISO()}.csv`;
+  a.download = `vertice-pedidos-${todayISO()}.csv`;
   a.click();
 });
 

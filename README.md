@@ -1,6 +1,6 @@
-# Sanie 3D — Catálogo y Gestión de Pedidos de Impresión 3D
+# Vértice — Catálogo y Gestión de Pedidos de Impresión 3D
 
-Aplicación web clara y minimalista para gestionar el catálogo público y los pedidos de impresión 3D de **Sanie 3D**, conectada en tiempo real a **Cloud Firestore** y **Firebase Authentication**.
+Aplicación web clara y minimalista para gestionar el catálogo público y los pedidos de impresión 3D de **Vértice**, conectada en tiempo real a **Cloud Firestore** y **Firebase Authentication**.
 
 ## Estructura
 
