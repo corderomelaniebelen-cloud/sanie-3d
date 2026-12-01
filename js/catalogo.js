@@ -608,11 +608,11 @@ btnDetailOrderNow.addEventListener("click", () => {
 });
 
 // Custom item buttons
-document.getElementById("btnAddCustomTop").addEventListener("click", () => addCustomItemToBag(true));
-document.getElementById("btnHeroCustom").addEventListener("click", () => addCustomItemToBag(true));
-document.getElementById("btnBannerCustom").addEventListener("click", () => addCustomItemToBag(true));
-document.getElementById("btnEmptyAddCustom").addEventListener("click", () => addCustomItemToBag(false));
-document.getElementById("btnBagAddCustom").addEventListener("click", () => addCustomItemToBag(false));
+document.getElementById("btnAddCustomTop")?.addEventListener("click", () => addCustomItemToBag(true));
+document.getElementById("btnHeroCustom")?.addEventListener("click", () => addCustomItemToBag(true));
+document.getElementById("btnBannerCustom")?.addEventListener("click", () => addCustomItemToBag(true));
+document.getElementById("btnEmptyAddCustom")?.addEventListener("click", () => addCustomItemToBag(false));
+document.getElementById("btnBagAddCustom")?.addEventListener("click", () => addCustomItemToBag(false));
 
 // Drawer open/close
 btnOpenBag.addEventListener("click", openBagDrawer);

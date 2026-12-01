@@ -4,9 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Vértice — Estudio de Impresión 3D y Diseños Personalizados</title>
-  <meta name="description" content="Vértice: mates personalizados, ajedrez temáticos, llaveros y piezas a medida impresas en 3D con identidad única." />
+  <meta name="description" content="Bienvenido a Vértice: estudio de impresión 3D. Explorá nuestro catálogo, encargá un pedido personalizado o ponete en contacto." />
   <link rel="icon" type="image/png" href="./assets/cat-peek.png?v=20261129b" />
-  <link rel="stylesheet" href="./css/styles.css?v=20261201" />
+  <link rel="stylesheet" href="./css/styles.css?v=20261201b" />
 </head>
 <body>
   <header class="site-header">
@@ -17,147 +17,97 @@
       </a>
 
       <nav class="nav-links">
+        <a href="./" class="active">Inicio</a>
         <a href="./catalogo.html">Catálogo</a>
-        <a href="#medida">A medida</a>
-        <a href="#proceso">Cómo trabajamos</a>
+        <a href="./personalizado.html">Pedido personalizado</a>
+        <a href="./contacto.html">Contacto</a>
       </nav>
 
       <div class="header-actions">
-        <button id="btnCustomHeroNav" class="btn btn-outline btn-sm" type="button">Armar pedido</button>
-        <a href="./admin.html" class="btn btn-primary btn-sm">Panel Admin</a>
+        <a href="./catalogo.html" class="btn btn-accent btn-sm">Ver catálogo</a>
+        <a href="./admin.html" class="btn btn-outline btn-sm">Panel Admin</a>
       </div>
     </div>
   </header>
 
   <main>
-    <section class="hero">
-      <div class="container hero-grid">
-        <div>
-          <span class="eyebrow">
-            <span class="eyebrow-dot"></span>
-            Vértice · Impresión 3D en PLA+ y PETG
-          </span>
-          <h1>Objetos únicos impresos en 3D con el estilo de Vértice.</h1>
-          <p>
-            Mates personalizados, juegos de tablero, accesorios y piezas a medida pensadas para durar.
-            Elegí uno o varios productos en tu pedido y mandanos tu idea para producir.
-          </p>
-          <div class="hero-ctas">
-            <a href="./catalogo.html" class="btn btn-primary">Ver catálogo</a>
-            <button id="btnCustomHero" class="btn btn-accent" type="button">Encargar a medida</button>
-          </div>
-          <div class="hero-specs">
-            <div class="spec-item">
-              <strong>Personalización real</strong>
-              <span>Colores de tu equipo, nombres y logos</span>
-            </div>
-            <div class="spec-item">
-              <strong>Materiales seleccionados</strong>
-              <span>PLA+ de alta resistencia y PETG técnico</span>
-            </div>
-            <div class="spec-item">
-              <strong>Pedido numerado</strong>
-              <span>Sumá varios productos en un mismo pedido</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="hero-card">
-          <div class="hero-mascot-pill">
-            <div>
-              <strong style="display:block;font-family:var(--font-display);font-size:1.05rem;">¡Hola! Somos Vértice</strong>
-              <span style="font-size:0.82rem;color:var(--ink);">Diseños 3D hechos a pedido</span>
-            </div>
-            <img src="./assets/cat-delivery.png?v=20261129" alt="Mascota Vértice" />
-          </div>
-          <div class="hero-card-visual" id="heroIllustration" style="margin-top:14px;"></div>
-          <div class="hero-card-meta">
-            <div>
-              <strong>Pieza destacada · Mate Motor</strong>
-              <span class="contact-sub">Colores personalizables · Interior térmico lavable</span>
-            </div>
-            <span class="mono" style="font-weight:700;color:var(--accent);">$ 18.500</span>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section id="catalogo" class="section">
+    <!-- Comienzo dividido: personaje saludando + bienvenida y quiénes somos -->
+    <section class="home-split-hero">
       <div class="container">
-        <div class="section-head">
-          <div>
-            <h2 class="section-title">Catálogo de Vértice</h2>
-            <p class="section-subtitle">Elegí producto, cantidad y personalización. Podés sumar varios productos en el mismo pedido.</p>
+        <div class="home-split-grid">
+          <div class="home-mascot-stage">
+            <img src="./assets/cat-greeting.png?v=20261201b" alt="Mascota de Vértice saludando" />
+            <span class="home-mascot-badge">¡Hola! Qué bueno verte por acá</span>
           </div>
-          <a href="./catalogo.html" class="btn btn-outline btn-sm">Abrir página de catálogo &rarr;</a>
-        </div>
 
-        <div class="filter-bar">
-          <div class="pill-group" id="categoryPills">
-            <button type="button" class="pill-btn active" data-category="Todos">Todos</button>
-            <button type="button" class="pill-btn" data-category="Mates">Mates</button>
-            <button type="button" class="pill-btn" data-category="Juegos">Juegos</button>
-            <button type="button" class="pill-btn" data-category="A medida">A medida</button>
-          </div>
-          <div class="search-input-wrap">
-            <input id="catalogSearch" class="input" type="search" placeholder="Buscar mate, ajedrez, pieza..." />
-          </div>
-        </div>
-
-        <div id="catalogNotice" class="banner hidden"></div>
-        <div id="catalogGrid" class="catalog-grid"></div>
-      </div>
-    </section>
-
-    <section id="medida" class="section" style="padding-top: 8px;">
-      <div class="container">
-        <div class="studio-banner" style="background:linear-gradient(135deg,#ffffff 0%,#eef3ff 100%);">
-          <div>
-            <h2 class="section-title" style="font-size: 1.45rem;">¿Tenés un archivo STL o querés una pieza especial?</h2>
-            <p class="section-subtitle">
-              Imprimimos prototipos, soportes, llaveros por cantidad para eventos y regalos personalizados.
+          <div class="home-welcome-col">
+            <span class="eyebrow">
+              <span class="eyebrow-dot"></span>
+              Bienvenidos a Vértice
+            </span>
+            <h1>Creamos objetos únicos en <span>impresión 3D</span> con tu estilo.</h1>
+            <p class="home-welcome-lead">
+              Somos <strong>Vértice</strong>, un taller creativo de impresión 3D donde transformamos ideas en piezas reales: mates personalizados, juegos temáticos, llaveros, accesorios y diseños totalmente a medida.
             </p>
-          </div>
-          <div style="display:flex;align-items:center;gap:14px;">
-            <img src="./assets/cat-stand.png?v=20261129" alt="" style="height:56px;width:auto;" aria-hidden="true" />
-            <button id="btnCustomBanner" class="btn btn-accent" type="button">Pedir cotización</button>
+            <p class="home-welcome-sub">
+              Trabajamos con filamentos seleccionados (PLA+ y PETG), cuidando cada terminación y combinando colores, nombres o diseños especiales para que cada producto sea único.
+            </p>
+
+            <div class="home-pill-list">
+              <span>Diseños a pedido</span>
+              <span>PLA+ y PETG</span>
+              <span>Colores y nombres a elección</span>
+            </div>
+
+            <a href="#opciones" class="scroll-down-cue">
+              <span>Elegí por dónde empezar</span>
+              <span aria-hidden="true">&darr;</span>
+            </a>
           </div>
         </div>
       </div>
     </section>
 
-    <section id="proceso" class="section" style="padding-top: 12px;">
+    <!-- Sección inferior: 3 opciones separadas en botones que llevan a páginas diferentes -->
+    <section id="opciones" class="hub-section">
       <div class="container">
-        <div class="section-head">
-          <div>
-            <h2 class="section-title">Cómo trabajamos</h2>
-            <p class="section-subtitle">Del diseño a tus manos en tres pasos simples.</p>
-          </div>
+        <div class="hub-header">
+          <h2>¿Qué te gustaría hacer hoy?</h2>
+          <p>Elegí una opción para explorar nuestros productos, pedir una pieza a medida o hablar directamente con nosotros.</p>
         </div>
-        <div class="steps-grid">
-          <article class="step-card">
-            <div class="step-head">
-              <span class="step-num">1</span>
-              <img src="./assets/cat-peek.png?v=20261129b" alt="" class="step-cat" aria-hidden="true" />
+
+        <div class="hub-grid">
+          <article class="hub-card hub-card-featured">
+            <div class="hub-art">
+              <img src="./assets/cat-happy.png?v=20261129" alt="Catálogo Vértice" />
             </div>
-            <h3>Armás tu pedido</h3>
-            <p>Seleccionás los productos que querés o cargás una pieza a medida con colores, cantidades y fecha deseada.</p>
+            <h3>Catálogo</h3>
+            <p>
+              Recorré todos los productos disponibles con fotos, precios, materiales y tiempos de entrega. Podés sumar varios al mismo pedido.
+            </p>
+            <a href="./catalogo.html" class="btn btn-accent">Ir al catálogo &rarr;</a>
           </article>
-          <article class="step-card">
-            <div class="step-head">
-              <span class="step-num">2</span>
-              <img src="./assets/cat-happy.png?v=20261129" alt="" class="step-cat" aria-hidden="true" />
+
+          <article class="hub-card">
+            <div class="hub-art">
+              <img src="./assets/cat-stand.png?v=20261129" alt="Pedido personalizado" />
             </div>
-            <h3>Impresión y control</h3>
-            <p>Tu pedido recibe un número único y entra a producción en nuestro taller, cuidando terminaciones y tolerancias.</p>
+            <h3>Pedido personalizado</h3>
+            <p>
+              ¿Tenés una idea especial, un archivo STL o querés personalizar colores, nombres o souvenirs por cantidad? Contanos y lo armamos.
+            </p>
+            <a href="./personalizado.html" class="btn btn-primary">Hacer pedido personalizado &rarr;</a>
           </article>
-          <article class="step-card">
-            <div class="step-head">
-              <span class="step-num">3</span>
-              <img src="./assets/cat-delivery.png?v=20261129" alt="" class="step-cat" aria-hidden="true" />
+
+          <article class="hub-card">
+            <div class="hub-art">
+              <img src="./assets/cat-delivery.png?v=20261129" alt="Contacto Vértice" />
             </div>
-            <h3>Listo para entregar</h3>
-            <p>Cuando figura como Ready, coordinamos el retiro o envío según tu contacto de WhatsApp o Instagram.</p>
+            <h3>Contacto</h3>
+            <p>
+              Consultanos tus dudas sobre materiales, envíos, retiros, plazos de producción o cómo trabajamos en el taller.
+            </p>
+            <a href="./contacto.html" class="btn btn-outline">Ir a contacto &rarr;</a>
           </article>
         </div>
       </div>
@@ -170,77 +120,13 @@
         <img src="./assets/logo.png?v=20261129" alt="Vértice" style="height:26px;width:auto;" />
         <span>Impresión 3D y Diseño a Pedido</span>
       </span>
-      <span><a href="./admin.html">Acceso Taller / Admin</a></span>
+      <span style="display:inline-flex;gap:16px;flex-wrap:wrap;">
+        <a href="./catalogo.html">Catálogo</a>
+        <a href="./personalizado.html">Pedido personalizado</a>
+        <a href="./contacto.html">Contacto</a>
+        <a href="./admin.html">Acceso Taller</a>
+      </span>
     </div>
   </footer>
-
-  <!-- Modal de Pedido Público (Multi-producto) -->
-  <div id="orderModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="orderModalTitle">
-    <div class="modal-panel modal-panel-wide">
-      <div class="modal-head">
-        <h2 id="orderModalTitle">Armar Pedido</h2>
-        <button id="closeOrderModal" class="modal-close" type="button" aria-label="Cerrar">&times;</button>
-      </div>
-      <div class="modal-body">
-        <form id="publicOrderForm" class="form-grid">
-          <input type="text" id="hpWebsite" autocomplete="off" tabindex="-1" style="position:absolute;left:-9999px;opacity:0;" aria-hidden="true" />
-
-          <div>
-            <div class="items-editor-header">
-              <label style="font-size:0.86rem;font-weight:700;">Productos en el pedido</label>
-              <button type="button" id="btnAddPublicItem" class="btn btn-outline btn-sm">+ Agregar otro producto</button>
-            </div>
-            <div id="publicItemsContainer" class="items-editor-list"></div>
-          </div>
-
-          <div class="total-preview-box">
-            <span id="orderPriceBreakdown">1 producto</span>
-            <strong id="orderTotalDisplay" class="mono">A cotizar</strong>
-          </div>
-
-          <div class="form-row-2">
-            <div class="field">
-              <label for="orderClient">Tu nombre</label>
-              <input id="orderClient" class="input" type="text" maxlength="100" required placeholder="Ej: Lucas" />
-            </div>
-            <div class="field">
-              <label for="orderContact">WhatsApp o Instagram</label>
-              <input id="orderContact" class="input" type="text" maxlength="120" required placeholder="Ej: 11 5555-4444 / @usuario" />
-            </div>
-          </div>
-
-          <div class="form-row-2">
-            <div class="field">
-              <label for="orderDate">Fecha deseada (opcional)</label>
-              <input id="orderDate" class="input" type="date" />
-            </div>
-            <div class="field">
-              <label for="orderNotes">Notas generales (opcional)</label>
-              <input id="orderNotes" class="input" type="text" maxlength="1000" placeholder="Envío, horario, aclaraciones..." />
-            </div>
-          </div>
-
-          <div class="modal-foot">
-            <button type="button" id="cancelOrderModal" class="btn btn-outline">Cancelar</button>
-            <button type="submit" id="submitPublicOrder" class="btn btn-accent">Enviar pedido</button>
-          </div>
-        </form>
-
-        <div id="orderSuccessView" class="hidden" style="text-align:center; padding: 14px 6px;">
-          <img src="./assets/cat-love.png?v=20261129" alt="Gracias por tu compra" style="height:88px;width:auto;margin:0 auto 10px;display:block;" />
-          <h3 id="orderSuccessTitle" style="margin:0 0 8px;font-family:var(--font-display);font-size:1.35rem;color:var(--accent);">¡Gracias por tu compra!</h3>
-          <p id="orderSuccessSummary" style="margin:0 0 18px;color:var(--ink-muted);font-size:0.93rem;"></p>
-          <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">
-            <button type="button" id="btnPrintPublicReceipt" class="btn btn-outline">Imprimir / Guardar Boleta</button>
-            <button type="button" id="btnNewAfterSuccess" class="btn btn-primary">Volver al catálogo</button>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div id="toastContainer" class="toast-container"></div>
-
-  <script type="module" src="./js/store.js?v=20261129"></script>
 </body>
 </html>
