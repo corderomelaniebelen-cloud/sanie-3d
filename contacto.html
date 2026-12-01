@@ -73,36 +73,46 @@
 
         <div class="contact-grid">
           <article class="contact-card">
-            <div class="contact-icon-badge" aria-hidden="true">&#9993;</div>
-            <h3>Correo electrónico</h3>
+            <div class="contact-icon-badge" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+                <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+                <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+              </svg>
+            </div>
+            <h3>Instagram</h3>
             <p>
-              Ideal para enviarnos archivos STL/3MF, referencias visuales o consultas por pedidos corporativos y eventos.
+              Mirá nuestros trabajos recientes, novedades del taller y escribinos por mensaje directo.
             </p>
-            <div class="mono" style="font-size:0.84rem;color:var(--accent);font-weight:600;word-break:break-all;">
-              corderomelaniebelen@gmail.com
+            <div class="mono" style="font-size:0.92rem;color:var(--accent);font-weight:700;">
+              @verticee3d_
             </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
-              <a href="mailto:corderomelaniebelen@gmail.com?subject=Consulta%20V%C3%A9rtice%203D" class="btn btn-accent btn-sm" style="flex:1;">Escribir correo</a>
-              <button id="btnCopyEmail" type="button" class="btn btn-outline btn-sm">Copiar</button>
+            <a href="https://www.instagram.com/verticee3d_/" target="_blank" rel="noopener noreferrer" class="btn btn-accent btn-sm" style="margin-top:6px;">Abrir Instagram &rarr;</a>
+          </article>
+
+          <article class="contact-card">
+            <div class="contact-icon-badge" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+              </svg>
             </div>
+            <h3>WhatsApp</h3>
+            <p>
+              Escribinos directo para consultar colores, tiempos de entrega, envíos o cotizar tu diseño.
+            </p>
+            <div class="mono" style="font-size:0.92rem;color:var(--accent);font-weight:700;">
+              11 6203-8961
+            </div>
+            <a href="https://wa.me/message/FLBL37AAXPR6J1" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm" style="margin-top:6px;">Enviar WhatsApp &rarr;</a>
           </article>
 
           <article class="contact-card">
             <div class="contact-icon-badge" aria-hidden="true">&#10022;</div>
             <h3>Pedido personalizado</h3>
             <p>
-              Dejanos tu idea, medidas o colores junto con tu WhatsApp o Instagram. Te respondemos con el presupuesto exacto.
+              Cargá tu idea, medidas o colores en el formulario online y recibí tu número de pedido al instante.
             </p>
-            <a href="./personalizado.html" class="btn btn-primary btn-sm" style="margin-top:6px;">Solicitar cotización &rarr;</a>
-          </article>
-
-          <article class="contact-card">
-            <div class="contact-icon-badge" aria-hidden="true">&#9733;</div>
-            <h3>Catálogo online</h3>
-            <p>
-              Elegí los diseños que ya tenemos listos para imprimir, sumá varios en tu pedido y coordinamos la entrega por mensaje.
-            </p>
-            <a href="./catalogo.html" class="btn btn-outline btn-sm" style="margin-top:6px;">Ver catálogo &rarr;</a>
+            <a href="./personalizado.html" class="btn btn-outline btn-sm" style="margin-top:6px;">Solicitar cotización &rarr;</a>
           </article>
         </div>
       </div>
@@ -192,28 +202,5 @@
       </span>
     </div>
   </footer>
-
-  <div id="toastContainer" class="toast-container"></div>
-
-  <script>
-    (function () {
-      const btn = document.getElementById("btnCopyEmail");
-      if (!btn) return;
-      btn.addEventListener("click", async () => {
-        const email = "corderomelaniebelen@gmail.com";
-        try {
-          await navigator.clipboard.writeText(email);
-          const container = document.getElementById("toastContainer");
-          const el = document.createElement("div");
-          el.className = "toast";
-          el.textContent = "Correo copiado: " + email;
-          container.appendChild(el);
-          setTimeout(() => el.remove(), 3000);
-        } catch {
-          window.location.href = "mailto:" + email;
-        }
-      });
-    })();
-  </script>
 </body>
 </html>
