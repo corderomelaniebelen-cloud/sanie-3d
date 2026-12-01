@@ -6,7 +6,7 @@
   <title>Catálogo — Vértice Impresión 3D</title>
   <meta name="description" content="Explorá el catálogo completo de Vértice: mates 3D, juegos de tablero, accesorios y diseños personalizados impresos a pedido." />
   <link rel="icon" type="image/png" href="./assets/cat-peek.png?v=20261129b" />
-  <link rel="stylesheet" href="./css/styles.css?v=20261201b" />
+  <link rel="stylesheet" href="./css/styles.css?v=20261201c" />
 </head>
 <body>
   <header class="site-header">
@@ -153,7 +153,10 @@
       </div>
       <div class="modal-body">
         <div class="detail-modal-grid">
-          <div class="detail-visual-box" id="detailVisual"></div>
+          <div class="detail-gallery-col">
+            <div class="detail-visual-box" id="detailVisual"></div>
+            <div id="detailThumbs" class="detail-thumbs hidden"></div>
+          </div>
 
           <div class="detail-info-col">
             <div id="detailTags" class="showcase-tags"></div>
@@ -266,6 +269,6 @@
 
   <div id="toastContainer" class="toast-container"></div>
 
-  <script type="module" src="./js/catalogo.js?v=20261201b"></script>
+  <script type="module" src="./js/catalogo.js?v=20261201c"></script>
 </body>
 </html>

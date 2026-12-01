@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Panel Admin — Vértice</title>
   <link rel="icon" type="image/png" href="./assets/cat-peek.png?v=20261129b" />
-  <link rel="stylesheet" href="./css/styles.css?v=20261201b" />
+  <link rel="stylesheet" href="./css/styles.css?v=20261201c" />
 </head>
 <body>
   <header class="site-header">
@@ -314,20 +314,20 @@
           </div>
 
           <div class="field">
-            <label for="pImageFile">Imagen del producto (subir PNG / foto desde tu compu)</label>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <label for="pImageFile" style="margin:0;">Fotos del producto (hasta 6 fotos — PNG, JPG o WebP)</label>
+              <span id="pImagesCounter" class="mono" style="font-size:0.78rem;color:var(--accent);font-weight:700;">0 / 6 fotos</span>
+            </div>
             <div id="pImageDropZone" class="img-upload-box">
-              <input id="pImageFile" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" />
+              <input id="pImageFile" type="file" accept="image/png,image/jpeg,image/webp" multiple class="hidden" />
               <div class="img-upload-actions">
-                <button type="button" id="btnPickProductImage" class="btn btn-outline btn-sm">Elegir PNG / imagen de la PC</button>
-                <span style="font-size:0.78rem;color:var(--ink-subtle);">o arrastrá la imagen acá (PNG transparente, JPG o WebP)</span>
+                <button type="button" id="btnPickProductImage" class="btn btn-outline btn-sm">+ Subir fotos desde la PC</button>
+                <span style="font-size:0.78rem;color:var(--ink-subtle);">Podés elegir varias a la vez o arrastrarlas acá. La primera será la portada.</span>
               </div>
-              <div id="pImagePreviewRow" class="img-preview-row hidden">
-                <img id="pImagePreviewImg" class="img-preview-thumb" alt="Vista previa" />
-                <div class="img-preview-meta" id="pImagePreviewMeta">Imagen cargada</div>
-                <button type="button" id="btnClearProductImage" class="btn btn-danger-outline btn-sm">Quitar</button>
-              </div>
-              <div>
-                <input id="pImageUrl" class="input" type="url" maxlength="500" placeholder="O pegá un enlace https://... (opcional)" />
+              <div id="pImagesGallery" class="admin-photo-grid hidden"></div>
+              <div class="img-url-add-row">
+                <input id="pImageUrl" class="input" type="url" maxlength="500" placeholder="O pegá un enlace https://... y tocá Agregar" />
+                <button type="button" id="btnAddImageUrl" class="btn btn-outline btn-sm">Agregar URL</button>
               </div>
             </div>
           </div>
@@ -348,6 +348,6 @@
 
   <div id="toastContainer" class="toast-container"></div>
 
-  <script type="module" src="./js/admin.js?v=20261129"></script>
+  <script type="module" src="./js/admin.js?v=20261201c"></script>
 </body>
 </html>

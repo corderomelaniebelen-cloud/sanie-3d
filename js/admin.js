@@ -2,8 +2,10 @@ import {
   db,
   auth,
   ORDER_STATUSES,
+  MAX_PRODUCT_IMAGES,
   STARTER_CATALOG,
   INITIAL_EXCEL_ORDERS,
+  getProductImages,
   allocateNextOrderNumber,
   normalizeOrder,
   normalizeOrderItem,
@@ -19,9 +21,9 @@ import {
   todayISO,
   addDaysISO,
   escapeHtml
-} from "./firebase.js?v=20261129";
-import { getProductIllustration } from "./icons.js?v=20261129";
-import { openReceiptModal } from "./receipt.js?v=20261129";
+} from "./firebase.js?v=20261201c";
+import { getProductIllustration } from "./icons.js?v=20261201c";
+import { openReceiptModal } from "./receipt.js?v=20261201c";
 import {
   GoogleAuthProvider,
   signInWithPopup,
@@ -103,18 +105,17 @@ const pSortOrder = document.getElementById("pSortOrder");
 const pImageUrl = document.getElementById("pImageUrl");
 const pImageFile = document.getElementById("pImageFile");
 const pImageDropZone = document.getElementById("pImageDropZone");
-const pImagePreviewRow = document.getElementById("pImagePreviewRow");
-const pImagePreviewImg = document.getElementById("pImagePreviewImg");
-const pImagePreviewMeta = document.getElementById("pImagePreviewMeta");
+const pImagesGallery = document.getElementById("pImagesGallery");
+const pImagesCounter = document.getElementById("pImagesCounter");
 const btnPickProductImage = document.getElementById("btnPickProductImage");
-const btnClearProductImage = document.getElementById("btnClearProductImage");
+const btnAddImageUrl = document.getElementById("btnAddImageUrl");
 const pActive = document.getElementById("pActive");
 const saveAdminProductBtn = document.getElementById("saveAdminProductBtn");
 
 let orders = [];
 let catalogItems = [];
 let modalItems = [];
-let uploadedProductImageDataUrl = "";
+let modalProductImages = [];
 let sortByDeliveryDate = false;
 let unsubOrders = null;
 let unsubCatalog = null;
@@ -444,17 +445,22 @@ function renderAdminCatalog() {
 
   adminCatalogGrid.innerHTML = catalogItems
     .map((item) => {
-      const mediaHtml = item.imageUrl
-        ? `<img src="${escapeHtml(item.imageUrl)}" alt="${escapeHtml(item.name)}" />`
+      const imgs = getProductImages(item);
+      const mediaHtml = imgs.length > 0
+        ? `<img src="${escapeHtml(imgs[0])}" alt="${escapeHtml(item.name)}" />`
         : getProductIllustration(item.iconKey, item.category);
       const visBadge = item.active
         ? `<span class="product-badge" style="color:var(--delivered-ink);border-color:#bbf7d0;">Visible</span>`
         : `<span class="product-badge" style="color:var(--ink-subtle);">Oculto</span>`;
+      const photoCountBadge = imgs.length > 1
+        ? `<span class="photo-count-pill">${imgs.length} fotos</span>`
+        : "";
 
       return `
         <article class="product-card">
           <div class="product-media">
             ${visBadge}
+            ${photoCountBadge}
             ${mediaHtml}
           </div>
           <div class="product-body">
@@ -522,6 +528,14 @@ function buildOrderPayload(data, existingOrder = null) {
 }
 
 function buildCatalogPayload(data, isUpdate = false) {
+  const cleanImages = (Array.isArray(data.images) ? data.images : [])
+    .map((u) => String(u || "").trim().slice(0, 450000))
+    .filter((u) => u.length > 0)
+    .slice(0, MAX_PRODUCT_IMAGES);
+
+  const primaryUrl = cleanImages[0] || String(data.imageUrl || "").trim().slice(0, 450000);
+  const finalImages = cleanImages.length > 0 ? cleanImages : (primaryUrl ? [primaryUrl] : []);
+
   const payload = {
     name: String(data.name || "").slice(0, 120),
     category: String(data.category || "3D").slice(0, 50),
@@ -530,7 +544,8 @@ function buildCatalogPayload(data, isUpdate = false) {
     price: Math.max(0, Number(data.price) || 0),
     leadTimeDays: Math.max(0, Math.round(Number(data.leadTimeDays) || 0)),
     badge: String(data.badge || "").slice(0, 40),
-    imageUrl: String(data.imageUrl || "").slice(0, 450000),
+    imageUrl: primaryUrl,
+    images: finalImages,
     iconKey: String(data.iconKey || "custom").slice(0, 40),
     active: Boolean(data.active),
     sortOrder: Math.max(0, Number(data.sortOrder) || 1),
@@ -658,16 +673,55 @@ function openAdminOrderModal(order = null) {
   fClient.focus();
 }
 
-function updateProductImagePreview(src, label = "") {
-  if (!src) {
-    pImagePreviewRow.classList.add("hidden");
-    pImagePreviewImg.removeAttribute("src");
-    pImagePreviewMeta.textContent = "";
+function renderProductImagesManager() {
+  const count = modalProductImages.length;
+  const totalBytes = modalProductImages.reduce((sum, src) => sum + src.length, 0) + (modalProductImages[0]?.length || 0);
+  const approxKb = Math.round((totalBytes * 0.75) / 1024);
+  pImagesCounter.textContent = count > 0
+    ? `${count} / ${MAX_PRODUCT_IMAGES} fotos · ~${approxKb} KB`
+    : `0 / ${MAX_PRODUCT_IMAGES} fotos`;
+
+  if (count === 0) {
+    pImagesGallery.classList.add("hidden");
+    pImagesGallery.innerHTML = "";
     return;
   }
-  pImagePreviewImg.src = src;
-  pImagePreviewMeta.textContent = label || (src.startsWith("data:") ? `Imagen cargada (${Math.round(src.length * 0.75 / 1024)} KB)` : "Imagen por enlace externo");
-  pImagePreviewRow.classList.remove("hidden");
+
+  pImagesGallery.classList.remove("hidden");
+  pImagesGallery.innerHTML = modalProductImages
+    .map(
+      (src, idx) => `
+      <div class="admin-photo-tile${idx === 0 ? " is-cover" : ""}" data-idx="${idx}">
+        <div class="admin-photo-thumb-wrap">
+          <img src="${escapeHtml(src)}" alt="Foto ${idx + 1}" />
+          ${idx === 0 ? `<span class="admin-photo-cover-badge">Portada</span>` : `<span class="admin-photo-num-badge">#${idx + 1}</span>`}
+        </div>
+        <div class="admin-photo-tile-actions">
+          ${idx > 0 ? `<button type="button" class="btn btn-outline btn-xs js-photo-cover" data-idx="${idx}" title="Usar como foto principal">Portada</button>` : `<span style="font-size:0.7rem;color:var(--accent);font-weight:700;">Principal</span>`}
+          <button type="button" class="btn btn-danger-outline btn-xs js-photo-del" data-idx="${idx}" title="Quitar foto">&times;</button>
+        </div>
+      </div>`
+    )
+    .join("");
+
+  pImagesGallery.querySelectorAll(".js-photo-cover").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const idx = Number(btn.dataset.idx);
+      const [chosen] = modalProductImages.splice(idx, 1);
+      if (chosen) {
+        modalProductImages.unshift(chosen);
+        renderProductImagesManager();
+      }
+    });
+  });
+
+  pImagesGallery.querySelectorAll(".js-photo-del").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const idx = Number(btn.dataset.idx);
+      modalProductImages.splice(idx, 1);
+      renderProductImagesManager();
+    });
+  });
 }
 
 function loadImageFromFile(file) {
@@ -686,22 +740,19 @@ function loadImageFromFile(file) {
   });
 }
 
-async function processProductImageFile(file) {
+async function encodeSingleProductImage(file, maxCharsPerPhoto) {
   const validTypes = ["image/png", "image/jpeg", "image/webp"];
   if (!validTypes.includes(file.type)) {
-    showToast("Formato no soportado. Elegí un archivo PNG, JPG o WebP.", true);
-    return;
+    showToast(`"${file.name}": formato no soportado. Usá PNG, JPG o WebP.`, true);
+    return "";
   }
 
   const img = await loadImageFromFile(file);
-  const maxSteps = [800, 640, 500, 380];
+  const maxSteps = [760, 620, 480, 360];
   const isPng = file.type === "image/png";
-  const maxChars = 430000;
 
   const canvas = document.createElement("canvas");
   const ctx = canvas.getContext("2d");
-
-  let resultDataUrl = "";
 
   for (const maxDim of maxSteps) {
     const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
@@ -712,45 +763,92 @@ async function processProductImageFile(file) {
     ctx.clearRect(0, 0, w, h);
     ctx.drawImage(img, 0, 0, w, h);
 
+    // WebP preserves transparency for PNGs while staying super compact for multi-photo docs
+    const webpUrl = canvas.toDataURL("image/webp", 0.84);
+    if (webpUrl.startsWith("data:image/webp") && webpUrl.length <= maxCharsPerPhoto) {
+      return webpUrl;
+    }
+
     if (isPng) {
       const pngUrl = canvas.toDataURL("image/png");
-      if (pngUrl.length <= maxChars) {
-        resultDataUrl = pngUrl;
-        break;
+      if (pngUrl.length <= maxCharsPerPhoto) {
+        return pngUrl;
       }
     }
 
-    const webpUrl = canvas.toDataURL("image/webp", 0.88);
-    if (webpUrl.length <= maxChars) {
-      resultDataUrl = webpUrl;
-      break;
-    }
-
-    const jpgUrl = canvas.toDataURL("image/jpeg", 0.84);
-    if (jpgUrl.length <= maxChars) {
-      resultDataUrl = jpgUrl;
-      break;
+    const jpgUrl = canvas.toDataURL("image/jpeg", 0.8);
+    if (jpgUrl.length <= maxCharsPerPhoto) {
+      return jpgUrl;
     }
   }
 
-  if (!resultDataUrl) {
-    showToast("La imagen es demasiado pesada incluso al optimizarla. Probá con un PNG más liviano.", true);
+  showToast(`"${file.name}" es demasiado pesada para guardar. Probá una foto más liviana.`, true);
+  return "";
+}
+
+async function processProductImageFiles(fileList) {
+  const files = Array.from(fileList || []);
+  if (files.length === 0) return;
+
+  const availableSlots = MAX_PRODUCT_IMAGES - modalProductImages.length;
+  if (availableSlots <= 0) {
+    showToast(`Ya alcanzaste el máximo de ${MAX_PRODUCT_IMAGES} fotos para este producto.`, true);
     return;
   }
 
-  uploadedProductImageDataUrl = resultDataUrl;
+  const toProcess = files.slice(0, availableSlots);
+  if (files.length > availableSlots) {
+    showToast(`Se cargarán solo ${availableSlots} ${availableSlots === 1 ? "foto" : "fotos"} (máximo ${MAX_PRODUCT_IMAGES}).`);
+  }
+
+  const MAX_DOC_CHARS = 760000;
+  let added = 0;
+
+  for (const file of toProcess) {
+    const currentChars = modalProductImages.reduce((s, u) => s + u.length, 0) + (modalProductImages[0]?.length || 0);
+    const remainingBudget = MAX_DOC_CHARS - currentChars;
+    if (remainingBudget < 28000) {
+      showToast("Alcanzaste el límite de tamaño total de fotos para este producto.", true);
+      break;
+    }
+    const perPhotoCap = Math.min(115000, Math.floor(remainingBudget / Math.max(1, modalProductImages.length === 0 ? 2 : 1)));
+    const encoded = await encodeSingleProductImage(file, perPhotoCap);
+    if (encoded) {
+      modalProductImages.push(encoded);
+      added++;
+      renderProductImagesManager();
+    }
+  }
+
+  pImageFile.value = "";
+  if (added > 0) {
+    showToast(added === 1 ? "Foto agregada al producto" : `${added} fotos agregadas al producto`);
+  }
+}
+
+function addImageFromUrlInput() {
+  const urlVal = pImageUrl.value.trim();
+  if (!urlVal) return;
+  if (!/^https?:\/\/.+/i.test(urlVal)) {
+    showToast("Ingresá un enlace válido que empiece con https://", true);
+    return;
+  }
+  if (modalProductImages.length >= MAX_PRODUCT_IMAGES) {
+    showToast(`Máximo ${MAX_PRODUCT_IMAGES} fotos por producto.`, true);
+    return;
+  }
+  if (!modalProductImages.includes(urlVal)) {
+    modalProductImages.push(urlVal);
+    renderProductImagesManager();
+    showToast("Enlace de foto agregado");
+  }
   pImageUrl.value = "";
-  updateProductImagePreview(
-    resultDataUrl,
-    `${file.name} · ${canvas.width}×${canvas.height}px (${Math.round(resultDataUrl.length * 0.75 / 1024)} KB)`
-  );
-  showToast("Imagen cargada y lista para guardar");
 }
 
 function openAdminProductModal(item = null) {
   adminProductForm.reset();
-  uploadedProductImageDataUrl = "";
   pImageFile.value = "";
+  pImageUrl.value = "";
   if (item) {
     adminProductModalTitle.textContent = "Editar Producto";
     editProductId.value = item.id;
@@ -763,15 +861,7 @@ function openAdminProductModal(item = null) {
     pBadge.value = item.badge || "";
     pIconKey.value = item.iconKey || "custom";
     pSortOrder.value = String(item.sortOrder || 1);
-    const existingImg = item.imageUrl || "";
-    if (existingImg.startsWith("data:image/")) {
-      uploadedProductImageDataUrl = existingImg;
-      pImageUrl.value = "";
-      updateProductImagePreview(existingImg);
-    } else {
-      pImageUrl.value = existingImg;
-      updateProductImagePreview(existingImg);
-    }
+    modalProductImages = getProductImages(item);
     pActive.checked = item.active !== false;
   } else {
     adminProductModalTitle.textContent = "Nuevo Producto";
@@ -779,10 +869,10 @@ function openAdminProductModal(item = null) {
     pLeadDays.value = "3";
     pMaterial.value = "PLA+";
     pSortOrder.value = String(catalogItems.length + 1);
-    pImageUrl.value = "";
-    updateProductImagePreview("");
+    modalProductImages = [];
     pActive.checked = true;
   }
+  renderProductImagesManager();
   adminProductModal.classList.add("open");
   pName.focus();
 }
@@ -1014,8 +1104,7 @@ adminOrderForm.addEventListener("submit", async (e) => {
 btnPickProductImage.addEventListener("click", () => pImageFile.click());
 
 pImageFile.addEventListener("change", () => {
-  const file = pImageFile.files?.[0];
-  if (file) processProductImageFile(file);
+  if (pImageFile.files?.length) processProductImageFiles(pImageFile.files);
 });
 
 pImageDropZone.addEventListener("dragover", (e) => {
@@ -1030,25 +1119,14 @@ pImageDropZone.addEventListener("dragleave", () => {
 pImageDropZone.addEventListener("drop", (e) => {
   e.preventDefault();
   pImageDropZone.classList.remove("dragover");
-  const file = e.dataTransfer?.files?.[0];
-  if (file) processProductImageFile(file);
+  if (e.dataTransfer?.files?.length) processProductImageFiles(e.dataTransfer.files);
 });
 
-btnClearProductImage.addEventListener("click", () => {
-  uploadedProductImageDataUrl = "";
-  pImageFile.value = "";
-  pImageUrl.value = "";
-  updateProductImagePreview("");
-});
-
-pImageUrl.addEventListener("input", () => {
-  const urlVal = pImageUrl.value.trim();
-  if (urlVal) {
-    uploadedProductImageDataUrl = "";
-    pImageFile.value = "";
-    updateProductImagePreview(urlVal);
-  } else if (!uploadedProductImageDataUrl) {
-    updateProductImagePreview("");
+btnAddImageUrl.addEventListener("click", addImageFromUrlInput);
+pImageUrl.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    addImageFromUrlInput();
   }
 });
 
@@ -1061,7 +1139,11 @@ adminProductModal.addEventListener("click", (e) => {
 adminProductForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   const id = editProductId.value;
-  const finalImageUrl = uploadedProductImageDataUrl || pImageUrl.value.trim();
+  // If user pasted a URL into the field without clicking "Agregar URL", include it automatically
+  if (pImageUrl.value.trim()) {
+    addImageFromUrlInput();
+  }
+  const finalImages = modalProductImages.slice(0, MAX_PRODUCT_IMAGES);
   const payloadInput = {
     name: pName.value.trim(),
     category: pCategory.value.trim(),
@@ -1070,7 +1152,8 @@ adminProductForm.addEventListener("submit", async (e) => {
     leadTimeDays: Number(pLeadDays.value) || 0,
     material: pMaterial.value.trim(),
     badge: pBadge.value.trim(),
-    imageUrl: finalImageUrl,
+    imageUrl: finalImages[0] || "",
+    images: finalImages,
     iconKey: pIconKey.value,
     sortOrder: Number(pSortOrder.value) || 1,
     active: pActive.checked

@@ -23,7 +23,7 @@ rules_version = '2';
 // Collection: catalog
 // Document ID: {productId}
 // Access: Public read for active == true products only; full read/write for admins.
-// Exact Fields:
+// Fields (13 required, 1 optional):
 //   - name: string (required, 1..120 chars)
 //   - category: string (required, 1..50 chars)
 //   - description: string (required, 0..1000 chars)
@@ -32,6 +32,7 @@ rules_version = '2';
 //   - leadTimeDays: number (int | float, required, 0..365)
 //   - badge: string (required, 0..40 chars)
 //   - imageUrl: string (required, "" | http(s) URL <= 500 chars | base64 png/jpeg/jpg/webp data URL <= 450000 chars)
+//   - images: list (optional, 0..6 items; each item non-empty http(s) URL <= 500 chars | base64 png/jpeg/jpg/webp data URL <= 450000 chars)
 //   - iconKey: string (required, 0..40 chars)
 //   - active: bool (required)
 //   - sortOrder: number (int | float, required, 0..100000)
@@ -127,12 +128,26 @@ service cloud.firestore {
         val <= maxVal;
     }
 
-    function isSafeImageUrl(url) {
+    function isSafeNonEmptyImageUrl(url) {
       return url is string && (
-        url == "" ||
         (url.size() <= 500 && url.matches("(?i)^https?://.+")) ||
         (url.size() <= 450000 && url.matches("^data:image/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$"))
       );
+    }
+
+    function isSafeImageUrl(url) {
+      return url is string && (url == "" || isSafeNonEmptyImageUrl(url));
+    }
+
+    function isValidCatalogImages(images) {
+      return images is list &&
+        images.size() <= 6 &&
+        (images.size() <= 0 || isSafeNonEmptyImageUrl(images[0])) &&
+        (images.size() <= 1 || isSafeNonEmptyImageUrl(images[1])) &&
+        (images.size() <= 2 || isSafeNonEmptyImageUrl(images[2])) &&
+        (images.size() <= 3 || isSafeNonEmptyImageUrl(images[3])) &&
+        (images.size() <= 4 || isSafeNonEmptyImageUrl(images[4])) &&
+        (images.size() <= 5 || isSafeNonEmptyImageUrl(images[5]));
     }
 
     function isValidOrderDate(dateStr) {
@@ -172,12 +187,18 @@ service cloud.firestore {
 
     function validCatalogDoc(isCreate) {
       let d = request.resource.data;
-      let keys = [
+      let requiredKeys = [
         'name', 'category', 'description', 'material', 'price',
         'leadTimeDays', 'badge', 'imageUrl', 'iconKey', 'active',
         'sortOrder', 'createdAt', 'updatedAt'
       ];
-      return hasExactFields(keys) &&
+      let allowedKeys = [
+        'name', 'category', 'description', 'material', 'price',
+        'leadTimeDays', 'badge', 'imageUrl', 'iconKey', 'active',
+        'sortOrder', 'createdAt', 'updatedAt', 'images'
+      ];
+      return hasRequiredFields(requiredKeys) &&
+        hasOnlyAllowedFields(allowedKeys) &&
         isStringInRange(d.name, 1, 120) &&
         isStringInRange(d.category, 1, 50) &&
         isStringInRange(d.description, 0, 1000) &&
@@ -186,6 +207,7 @@ service cloud.firestore {
         isNumberInRange(d.leadTimeDays, 0, 365) &&
         isStringInRange(d.badge, 0, 40) &&
         isSafeImageUrl(d.imageUrl) &&
+        (!('images' in d) || isValidCatalogImages(d.images)) &&
         isStringInRange(d.iconKey, 0, 40) &&
         d.active is bool &&
         isNumberInRange(d.sortOrder, 0, 100000) &&

@@ -29,6 +29,23 @@ isAnalyticsSupported()
 
 export const ADMIN_EMAIL = "corderomelaniebelen@gmail.com";
 export const ORDER_STATUSES = ["Pending", "Processing", "Ready", "Delivered"];
+export const MAX_PRODUCT_IMAGES = 6;
+
+export function getProductImages(product) {
+  const list = [];
+  if (Array.isArray(product?.images)) {
+    for (const url of product.images) {
+      if (typeof url === "string" && url.trim() && !list.includes(url.trim())) {
+        list.push(url.trim());
+      }
+    }
+  }
+  const primary = typeof product?.imageUrl === "string" ? product.imageUrl.trim() : "";
+  if (primary && !list.includes(primary)) {
+    list.unshift(primary);
+  }
+  return list.slice(0, MAX_PRODUCT_IMAGES);
+}
 
 export function formatMoney(value) {
   const num = Number(value);

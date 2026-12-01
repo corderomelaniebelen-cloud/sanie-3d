@@ -2659,3 +2659,247 @@ textarea {
     justify-content: center;
   }
 }
+
+/* ==========================================================================
+   Multi-Photo Product Manager (Admin) & Gallery Carousel (Catalog)
+   ========================================================================== */
+
+.btn-xs {
+  padding: 3px 8px;
+  font-size: 0.72rem;
+  border-radius: 7px;
+}
+
+.img-url-add-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.img-url-add-row .input {
+  flex: 1;
+}
+
+.admin-photo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 10px;
+}
+
+.admin-photo-tile {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.admin-photo-tile.is-cover {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(28, 93, 253, 0.14);
+}
+
+.admin-photo-thumb-wrap {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  background: #f5f8ff;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.admin-photo-thumb-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 4px;
+}
+
+.admin-photo-cover-badge,
+.admin-photo-num-badge {
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 700;
+}
+
+.admin-photo-cover-badge {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.admin-photo-num-badge {
+  background: rgba(34, 50, 61, 0.78);
+  color: #ffffff;
+  font-family: "JetBrains Mono", monospace;
+}
+
+.admin-photo-tile-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 6px;
+  border-top: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.photo-count-pill {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(34, 50, 61, 0.8);
+  color: #ffffff;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.7rem;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+/* Card inline gallery navigation */
+.card-gallery-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 3;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid var(--border-strong);
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--ink);
+  font-size: 1.05rem;
+  line-height: 1;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: background-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+}
+
+.card-gallery-btn:hover {
+  background: var(--accent);
+  color: #ffffff;
+  border-color: var(--accent);
+}
+
+.card-gallery-prev {
+  left: 8px;
+}
+
+.card-gallery-next {
+  right: 8px;
+}
+
+.card-gallery-dots {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  display: inline-flex;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(34, 50, 61, 0.48);
+  pointer-events: none;
+}
+
+.card-gallery-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.55);
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.card-gallery-dot.active {
+  background: #ffffff;
+  transform: scale(1.25);
+}
+
+/* Product Detail Modal Gallery */
+.detail-gallery-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.detail-nav-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 3;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--border-strong);
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--ink);
+  font-size: 1.25rem;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: all 0.15s ease;
+}
+
+.detail-nav-btn:hover {
+  background: var(--accent);
+  color: #ffffff;
+  border-color: var(--accent);
+}
+
+.detail-nav-prev {
+  left: 10px;
+}
+
+.detail-nav-next {
+  right: 10px;
+}
+
+.detail-thumbs {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px 0;
+}
+
+.detail-thumb-btn {
+  width: 64px;
+  height: 64px;
+  min-width: 64px;
+  padding: 4px;
+  border-radius: var(--radius-sm);
+  border: 2px solid var(--border);
+  background: #f5f8ff;
+  cursor: pointer;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.detail-thumb-btn:hover {
+  border-color: var(--accent-mid);
+}
+
+.detail-thumb-btn.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(28, 93, 253, 0.16);
+}
+
+.detail-thumb-btn img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}

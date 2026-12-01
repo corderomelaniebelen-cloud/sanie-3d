@@ -1,6 +1,7 @@
 import {
   db,
   STARTER_CATALOG,
+  getProductImages,
   allocateNextOrderNumber,
   formatOrderNumber,
   formatMoney,
@@ -8,9 +9,9 @@ import {
   calcItemSubtotal,
   todayISO,
   escapeHtml
-} from "./firebase.js?v=20261201";
-import { getProductIllustration } from "./icons.js?v=20261201";
-import { openReceiptModal } from "./receipt.js?v=20261201";
+} from "./firebase.js?v=20261201c";
+import { getProductIllustration } from "./icons.js?v=20261201c";
+import { openReceiptModal } from "./receipt.js?v=20261201c";
 import {
   collection,
   addDoc,
@@ -46,6 +47,7 @@ const mobileBagTotal = document.getElementById("mobileBagTotal");
 const detailModal = document.getElementById("detailModal");
 const detailTitle = document.getElementById("detailTitle");
 const detailVisual = document.getElementById("detailVisual");
+const detailThumbs = document.getElementById("detailThumbs");
 const detailTags = document.getElementById("detailTags");
 const detailDescription = document.getElementById("detailDescription");
 const detailPrice = document.getElementById("detailPrice");
@@ -78,6 +80,9 @@ let allProducts = [];
 let activeCategory = "Todos";
 let viewMode = "grid";
 let activeDetailProduct = null;
+let activeDetailImages = [];
+let activeDetailPhotoIdx = 0;
+const cardPhotoIndices = new Map();
 let bagItems = loadSavedBag();
 let lastSubmittedOrder = null;
 
@@ -197,18 +202,30 @@ function renderShowcase() {
 
   showcaseGrid.innerHTML = items
     .map((item) => {
+      const imgs = getProductImages(item);
+      const currentIdx = imgs.length > 0 ? (cardPhotoIndices.get(item.id) || 0) % imgs.length : 0;
       const priceText = Number(item.price) > 0 ? formatMoney(item.price) : "A cotizar";
       const leadText = Number(item.leadTimeDays) > 0 ? `Entrega ~${item.leadTimeDays} días` : "Entrega a coordinar";
-      const mediaHtml = item.imageUrl
-        ? `<img src="${escapeHtml(item.imageUrl)}" alt="${escapeHtml(item.name)}" loading="lazy" />`
+      const mediaHtml = imgs.length > 0
+        ? `<img src="${escapeHtml(imgs[currentIdx])}" alt="${escapeHtml(item.name)}" loading="lazy" />`
         : getProductIllustration(item.iconKey, item.category);
       const badgeHtml = item.badge ? `<span class="product-badge">${escapeHtml(item.badge)}</span>` : "";
+      const multiControlsHtml = imgs.length > 1
+        ? `
+          <span class="photo-count-pill js-card-counter">${currentIdx + 1} / ${imgs.length}</span>
+          <button type="button" class="card-gallery-btn card-gallery-prev js-card-prev" data-id="${escapeHtml(item.id)}" aria-label="Foto anterior">&#8249;</button>
+          <button type="button" class="card-gallery-btn card-gallery-next js-card-next" data-id="${escapeHtml(item.id)}" aria-label="Foto siguiente">&#8250;</button>
+          <div class="card-gallery-dots">
+            ${imgs.map((_, i) => `<span class="card-gallery-dot${i === currentIdx ? " active" : ""}"></span>`).join("")}
+          </div>`
+        : "";
 
       return `
         <article class="showcase-card" data-id="${escapeHtml(item.id)}">
           <div class="showcase-media js-open-detail" data-id="${escapeHtml(item.id)}" role="button" tabindex="0" aria-label="Ver detalle de ${escapeHtml(item.name)}">
             ${badgeHtml}
             ${mediaHtml}
+            ${multiControlsHtml}
             <span class="showcase-quick-hint">Ver detalle</span>
           </div>
           <div class="showcase-body">
@@ -233,10 +250,42 @@ function renderShowcase() {
     })
     .join("");
 
+  const stepCardPhoto = (productId, delta, cardEl) => {
+    const product = allProducts.find((p) => p.id === productId);
+    if (!product) return;
+    const imgs = getProductImages(product);
+    if (imgs.length <= 1) return;
+    const prev = cardPhotoIndices.get(productId) || 0;
+    const next = (prev + delta + imgs.length) % imgs.length;
+    cardPhotoIndices.set(productId, next);
+
+    const imgEl = cardEl.querySelector(".showcase-media img");
+    if (imgEl) imgEl.src = imgs[next];
+    const counterEl = cardEl.querySelector(".js-card-counter");
+    if (counterEl) counterEl.textContent = `${next + 1} / ${imgs.length}`;
+    cardEl.querySelectorAll(".card-gallery-dot").forEach((dot, idx) => {
+      dot.classList.toggle("active", idx === next);
+    });
+  };
+
+  showcaseGrid.querySelectorAll(".js-card-prev").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      stepCardPhoto(btn.dataset.id, -1, btn.closest(".showcase-card"));
+    });
+  });
+
+  showcaseGrid.querySelectorAll(".js-card-next").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      stepCardPhoto(btn.dataset.id, 1, btn.closest(".showcase-card"));
+    });
+  });
+
   showcaseGrid.querySelectorAll(".js-open-detail").forEach((el) => {
     const open = () => {
       const product = allProducts.find((p) => p.id === el.dataset.id);
-      if (product) openDetailModal(product);
+      if (product) openDetailModal(product, cardPhotoIndices.get(product.id) || 0);
     };
     el.addEventListener("click", open);
     if (el.getAttribute("role") === "button") {
@@ -269,15 +318,72 @@ function updateDetailSubtotal() {
   detailSubtotal.textContent = price > 0 ? `Subtotal: ${formatMoney(price * qty)}` : "A cotizar";
 }
 
-function openDetailModal(product) {
+function renderDetailGallery() {
+  if (!activeDetailProduct) return;
+  const badgeHtml = activeDetailProduct.badge
+    ? `<span class="product-badge">${escapeHtml(activeDetailProduct.badge)}</span>`
+    : "";
+
+  if (activeDetailImages.length === 0) {
+    detailVisual.innerHTML = `${badgeHtml}${getProductIllustration(activeDetailProduct.iconKey, activeDetailProduct.category)}`;
+    detailThumbs.classList.add("hidden");
+    detailThumbs.innerHTML = "";
+    return;
+  }
+
+  const safeIdx = ((activeDetailPhotoIdx % activeDetailImages.length) + activeDetailImages.length) % activeDetailImages.length;
+  activeDetailPhotoIdx = safeIdx;
+  const multiHtml = activeDetailImages.length > 1
+    ? `
+      <span class="photo-count-pill">${safeIdx + 1} / ${activeDetailImages.length}</span>
+      <button type="button" id="detailNavPrev" class="detail-nav-btn detail-nav-prev" aria-label="Foto anterior">&#8249;</button>
+      <button type="button" id="detailNavNext" class="detail-nav-btn detail-nav-next" aria-label="Foto siguiente">&#8250;</button>`
+    : "";
+
+  detailVisual.innerHTML = `
+    ${badgeHtml}
+    <img src="${escapeHtml(activeDetailImages[safeIdx])}" alt="${escapeHtml(activeDetailProduct.name)} — foto ${safeIdx + 1}" />
+    ${multiHtml}`;
+
+  if (activeDetailImages.length > 1) {
+    document.getElementById("detailNavPrev")?.addEventListener("click", () => {
+      activeDetailPhotoIdx = (activeDetailPhotoIdx - 1 + activeDetailImages.length) % activeDetailImages.length;
+      renderDetailGallery();
+    });
+    document.getElementById("detailNavNext")?.addEventListener("click", () => {
+      activeDetailPhotoIdx = (activeDetailPhotoIdx + 1) % activeDetailImages.length;
+      renderDetailGallery();
+    });
+
+    detailThumbs.classList.remove("hidden");
+    detailThumbs.innerHTML = activeDetailImages
+      .map(
+        (src, i) => `
+        <button type="button" class="detail-thumb-btn${i === safeIdx ? " active" : ""}" data-idx="${i}" aria-label="Ver foto ${i + 1}">
+          <img src="${escapeHtml(src)}" alt="Miniatura ${i + 1}" />
+        </button>`
+      )
+      .join("");
+
+    detailThumbs.querySelectorAll(".detail-thumb-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeDetailPhotoIdx = Number(btn.dataset.idx);
+        renderDetailGallery();
+      });
+    });
+  } else {
+    detailThumbs.classList.add("hidden");
+    detailThumbs.innerHTML = "";
+  }
+}
+
+function openDetailModal(product, initialPhotoIdx = 0) {
   activeDetailProduct = product;
+  activeDetailImages = getProductImages(product);
+  activeDetailPhotoIdx = initialPhotoIdx;
   detailTitle.textContent = product.name;
 
-  const badgeHtml = product.badge ? `<span class="product-badge">${escapeHtml(product.badge)}</span>` : "";
-  const mediaHtml = product.imageUrl
-    ? `<img src="${escapeHtml(product.imageUrl)}" alt="${escapeHtml(product.name)}" />`
-    : getProductIllustration(product.iconKey, product.category);
-  detailVisual.innerHTML = `${badgeHtml}${mediaHtml}`;
+  renderDetailGallery();
 
   detailTags.innerHTML = `
     <span class="showcase-chip">${escapeHtml(product.category || "3D")}</span>
@@ -302,6 +408,8 @@ function openDetailModal(product) {
 function closeDetailModal() {
   detailModal.classList.remove("open");
   activeDetailProduct = null;
+  activeDetailImages = [];
+  activeDetailPhotoIdx = 0;
 }
 
 // Bag Management
@@ -638,6 +746,14 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
     if (detailModal.classList.contains("open")) closeDetailModal();
     if (bagDrawer.classList.contains("open")) closeBagDrawer();
+  } else if (detailModal.classList.contains("open") && activeDetailImages.length > 1) {
+    if (e.key === "ArrowLeft") {
+      activeDetailPhotoIdx = (activeDetailPhotoIdx - 1 + activeDetailImages.length) % activeDetailImages.length;
+      renderDetailGallery();
+    } else if (e.key === "ArrowRight") {
+      activeDetailPhotoIdx = (activeDetailPhotoIdx + 1) % activeDetailImages.length;
+      renderDetailGallery();
+    }
   }
 });
 
