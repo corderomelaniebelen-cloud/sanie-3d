@@ -21,9 +21,9 @@ import {
   todayISO,
   addDaysISO,
   escapeHtml
-} from "./firebase.js?v=20261201c";
-import { getProductIllustration } from "./icons.js?v=20261201c";
-import { openReceiptModal } from "./receipt.js?v=20261201c";
+} from "./firebase.js?v=20261205";
+import { getProductIllustration } from "./icons.js?v=20261205";
+import { openReceiptModal } from "./receipt.js?v=20261205";
 import {
   GoogleAuthProvider,
   signInWithPopup,
@@ -81,6 +81,7 @@ const fStatus = document.getElementById("fStatus");
 const fClient = document.getElementById("fClient");
 const fContact = document.getElementById("fContact");
 const fNotes = document.getElementById("fNotes");
+const fPaid = document.getElementById("fPaid");
 const adminItemsContainer = document.getElementById("adminItemsContainer");
 const fItemsSummary = document.getElementById("fItemsSummary");
 const fTotalPreview = document.getElementById("fTotalPreview");
@@ -326,8 +327,12 @@ function renderOrdersTable() {
         ? `<button type="button" class="btn btn-delivered btn-sm btn-mark-delivered" data-id="${escapeHtml(o.id)}">Entregado</button>`
         : "";
 
+      const paidBtnClass = o.paid ? "btn-paid" : "btn-unpaid";
+      const paidBtnLabel = o.paid ? "✓ ABONADO" : "ABONADO";
+      const paidTagHtml = o.paid ? `<span class="paid-inline-badge">✓ Abonado</span>` : "";
+
       return `
-        <tr data-id="${escapeHtml(o.id)}">
+        <tr data-id="${escapeHtml(o.id)}" class="${o.paid ? "row-paid" : ""}">
           <td>
             <span class="order-num-badge">${escapeHtml(formatOrderNumber(o.orderNumber))}</span>
             ${webTag}
@@ -344,9 +349,13 @@ function renderOrdersTable() {
               ${statusOptions}
             </select>
           </td>
-          <td class="mono"><strong>${escapeHtml(formatMoneyOrDash(totalVal))}</strong></td>
+          <td class="mono">
+            <strong>${escapeHtml(formatMoneyOrDash(totalVal))}</strong>
+            ${paidTagHtml}
+          </td>
           <td>
             <div class="row-actions">
+              <button type="button" class="btn ${paidBtnClass} btn-sm btn-toggle-paid" data-id="${escapeHtml(o.id)}" title="${o.paid ? "Quitar marca de abonado" : "Marcar como abonado"}">${paidBtnLabel}</button>
               ${deliveredBtnHtml}
               <button type="button" class="btn btn-outline btn-sm btn-print-order" data-id="${escapeHtml(o.id)}">Boleta</button>
               <button type="button" class="btn btn-outline btn-sm btn-edit-order" data-id="${escapeHtml(o.id)}">Editar</button>
@@ -377,6 +386,31 @@ function renderOrdersTable() {
         console.error(err);
         showToast("Error al actualizar estado", true);
         renderOrdersTable();
+      }
+    });
+  });
+
+  ordersTableBody.querySelectorAll(".btn-toggle-paid").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const id = btn.dataset.id;
+      const order = orders.find((x) => x.id === id);
+      if (!order) return;
+      const nextPaid = !order.paid;
+      btn.disabled = true;
+      try {
+        await updateDoc(doc(db, "orders", id), {
+          paid: nextPaid,
+          updatedAt: serverTimestamp()
+        });
+        showToast(
+          nextPaid
+            ? `Pedido ${formatOrderNumber(order.orderNumber)} marcado como ABONADO`
+            : `Pedido ${formatOrderNumber(order.orderNumber)} marcado como pendiente de pago`
+        );
+      } catch (err) {
+        console.error(err);
+        btn.disabled = false;
+        showToast("No se pudo actualizar el estado de pago", true);
       }
     });
   });
@@ -518,6 +552,7 @@ function buildOrderPayload(data, existingOrder = null) {
     client: String(data.client || "").slice(0, 100),
     contact: String(data.contact || "").slice(0, 120),
     status: ORDER_STATUSES.includes(data.status) ? data.status : "Pending",
+    paid: Boolean(data.paid),
     notes: String(data.notes || "").slice(0, 1000),
     items: cleanItems,
     total,
@@ -655,6 +690,7 @@ function openAdminOrderModal(order = null) {
     fClient.value = order.client || "";
     fContact.value = order.contact || "";
     fNotes.value = order.notes || "";
+    if (fPaid) fPaid.checked = Boolean(order.paid);
     modalItems = order.items.map(normalizeOrderItem);
   } else {
     const nextNum = getMaxOrderNumber() + 1;
@@ -666,6 +702,7 @@ function openAdminOrderModal(order = null) {
     fDate.value = todayISO();
     fStatus.value = "Pending";
     fNotes.value = "";
+    if (fPaid) fPaid.checked = false;
     modalItems = [normalizeOrderItem({ product: "", description: "", price: 0, quantity: 1, catalogId: "" })];
   }
   renderModalItems();
@@ -985,7 +1022,7 @@ document.getElementById("btnSortDate").addEventListener("click", (e) => {
 });
 
 document.getElementById("btnExportCsv").addEventListener("click", () => {
-  const rows = [["Pedido #", "Fecha", "Days Left", "Cliente", "Contacto", "Estado", "Productos", "Notas", "Total ($)"]];
+  const rows = [["Pedido #", "Fecha", "Days Left", "Cliente", "Contacto", "Estado", "Pago", "Productos", "Notas", "Total ($)"]];
   for (const o of getVisibleOrders()) {
     const days = computeDaysLeft(o.date, o.status).text;
     const total = calcOrderTotal(o);
@@ -999,6 +1036,7 @@ document.getElementById("btnExportCsv").addEventListener("click", () => {
       o.client || "",
       o.contact || "",
       o.status || "",
+      o.paid ? "ABONADO" : "Pendiente",
       itemsDetail,
       o.notes || "",
       total || ""
@@ -1055,6 +1093,7 @@ adminOrderForm.addEventListener("submit", async (e) => {
     client,
     contact: fContact.value.trim(),
     status: fStatus.value,
+    paid: Boolean(fPaid?.checked),
     notes: fNotes.value.trim(),
     items: cleanItems
   };
@@ -1085,6 +1124,7 @@ adminOrderForm.addEventListener("submit", async (e) => {
         fContact.value = "";
         fNotes.value = "";
         fStatus.value = "Pending";
+        if (fPaid) fPaid.checked = false;
         modalItems = [normalizeOrderItem({ product: "", description: "", price: 0, quantity: 1, catalogId: "" })];
         renderModalItems();
         fClient.focus();

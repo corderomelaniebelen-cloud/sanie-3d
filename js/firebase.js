@@ -111,6 +111,7 @@ export function normalizeOrder(raw = {}) {
     client: String(raw.client || ""),
     contact: String(raw.contact || ""),
     status: ORDER_STATUSES.includes(raw.status) ? raw.status : "Pending",
+    paid: Boolean(raw.paid),
     notes: String(raw.notes || ""),
     items,
     total

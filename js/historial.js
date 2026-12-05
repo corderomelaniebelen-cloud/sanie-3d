@@ -14,8 +14,8 @@ import {
   formatMonthLabel,
   todayISO,
   escapeHtml
-} from "./firebase.js?v=20261129";
-import { openReceiptModal } from "./receipt.js?v=20261129";
+} from "./firebase.js?v=20261205";
+import { openReceiptModal } from "./receipt.js?v=20261205";
 import {
   GoogleAuthProvider,
   signInWithPopup,
@@ -248,8 +248,12 @@ function renderHistoryTable() {
       const webTag = o.source === "web" ? `<span class="source-tag">Web</span>` : "";
       const contactHtml = o.contact ? `<span class="contact-sub">${escapeHtml(o.contact)}</span>` : "";
 
+      const paidBtnClass = o.paid ? "btn-paid" : "btn-unpaid";
+      const paidBtnLabel = o.paid ? "✓ ABONADO" : "ABONADO";
+      const paidTagHtml = o.paid ? `<span class="paid-inline-badge">✓ Abonado</span>` : "";
+
       return `
-        <tr data-id="${escapeHtml(o.id)}">
+        <tr data-id="${escapeHtml(o.id)}" class="${o.paid ? "row-paid" : ""}">
           <td>
             <span class="order-num-badge">${escapeHtml(formatOrderNumber(o.orderNumber))}</span>
             ${webTag}
@@ -261,9 +265,13 @@ function renderHistoryTable() {
             ${contactHtml}
           </td>
           <td>${renderOrderItemsHtml(o)}</td>
-          <td class="mono"><strong>${escapeHtml(formatMoney(totalVal) || "—")}</strong></td>
+          <td class="mono">
+            <strong>${escapeHtml(formatMoney(totalVal) || "—")}</strong>
+            ${paidTagHtml}
+          </td>
           <td>
             <div class="row-actions">
+              <button type="button" class="btn ${paidBtnClass} btn-sm btn-toggle-paid-history" data-id="${escapeHtml(o.id)}">${paidBtnLabel}</button>
               <button type="button" class="btn btn-outline btn-sm btn-print-history" data-id="${escapeHtml(o.id)}">Boleta</button>
               <button type="button" class="btn btn-outline btn-sm btn-restore-order" data-id="${escapeHtml(o.id)}">Restaurar</button>
               <button type="button" class="btn btn-danger-outline btn-sm btn-del-history" data-id="${escapeHtml(o.id)}">Borrar</button>
@@ -272,6 +280,31 @@ function renderHistoryTable() {
         </tr>`;
     })
     .join("");
+
+  historyTableBody.querySelectorAll(".btn-toggle-paid-history").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const id = btn.dataset.id;
+      const order = deliveredOrders.find((x) => x.id === id);
+      if (!order) return;
+      const nextPaid = !order.paid;
+      btn.disabled = true;
+      try {
+        await updateDoc(doc(db, "orders", id), {
+          paid: nextPaid,
+          updatedAt: serverTimestamp()
+        });
+        showToast(
+          nextPaid
+            ? `Pedido ${formatOrderNumber(order.orderNumber)} marcado como ABONADO`
+            : `Pedido ${formatOrderNumber(order.orderNumber)} marcado como pendiente de pago`
+        );
+      } catch (err) {
+        console.error(err);
+        btn.disabled = false;
+        showToast("No se pudo actualizar el pago", true);
+      }
+    });
+  });
 
   historyTableBody.querySelectorAll(".btn-print-history").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -347,7 +380,7 @@ historySearch.addEventListener("input", renderHistoryTable);
 historyMonthFilter.addEventListener("change", renderHistoryTable);
 
 document.getElementById("btnExportHistoryCsv").addEventListener("click", () => {
-  const rows = [["Pedido #", "Entregado", "Fecha Pactada", "Cliente", "Contacto", "Productos", "Notas", "Total ($)"]];
+  const rows = [["Pedido #", "Entregado", "Fecha Pactada", "Cliente", "Contacto", "Pago", "Productos", "Notas", "Total ($)"]];
   for (const o of getVisibleHistory()) {
     const total = calcOrderTotal(o);
     const itemsDetail = o.items
@@ -359,6 +392,7 @@ document.getElementById("btnExportHistoryCsv").addEventListener("click", () => {
       o.date || "",
       o.client || "",
       o.contact || "",
+      o.paid ? "ABONADO" : "Pendiente",
       itemsDetail,
       o.notes || "",
       total || ""

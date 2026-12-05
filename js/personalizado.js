@@ -4,8 +4,8 @@ import {
   formatOrderNumber,
   todayISO,
   escapeHtml
-} from "./firebase.js?v=20261201b";
-import { openReceiptModal } from "./receipt.js?v=20261201b";
+} from "./firebase.js?v=20261205";
+import { openReceiptModal } from "./receipt.js?v=20261205";
 import {
   collection,
   addDoc,

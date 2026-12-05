@@ -9,9 +9,9 @@ import {
   calcItemSubtotal,
   todayISO,
   escapeHtml
-} from "./firebase.js?v=20261201c";
-import { getProductIllustration } from "./icons.js?v=20261201c";
-import { openReceiptModal } from "./receipt.js?v=20261201c";
+} from "./firebase.js?v=20261205";
+import { getProductIllustration } from "./icons.js?v=20261205";
+import { openReceiptModal } from "./receipt.js?v=20261205";
 import {
   collection,
   addDoc,

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Panel Admin — Vértice</title>
   <link rel="icon" type="image/png" href="./assets/cat-peek.png?v=20261129b" />
-  <link rel="stylesheet" href="./css/styles.css?v=20261201c" />
+  <link rel="stylesheet" href="./css/styles.css?v=20261205" />
 </head>
 <body>
   <header class="site-header">
@@ -234,6 +234,11 @@
             <textarea id="fNotes" class="textarea" maxlength="1000" placeholder="Envío, seña, detalles generales..."></textarea>
           </div>
 
+          <label style="display:flex;align-items:center;gap:8px;font-size:0.9rem;font-weight:600;color:var(--delivered-ink);cursor:pointer;">
+            <input id="fPaid" type="checkbox" />
+            Pedido abonado (pagado)
+          </label>
+
           <label id="keepAddingWrap" style="display:flex;align-items:center;gap:8px;font-size:0.88rem;cursor:pointer;">
             <input id="fKeepAdding" type="checkbox" />
             Seguir cargando otro pedido
@@ -348,6 +353,6 @@
 
   <div id="toastContainer" class="toast-container"></div>
 
-  <script type="module" src="./js/admin.js?v=20261201c"></script>
+  <script type="module" src="./js/admin.js?v=20261205"></script>
 </body>
 </html>

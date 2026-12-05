@@ -51,14 +51,16 @@ rules_version = '2';
 // Document ID: {orderId}
 // Access: Public create for validated 'Pending' web orders only (write-only for
 //         public to protect client PII); get, list, update, delete are admin-only.
-//         Admin updates allow either status-only patches (compatible with legacy
-//         single-product orders) or full validated multi-product order documents.
-// Exact Fields (new multi-product orders):
+//         Admin updates allow status-only patches, paid-only patches (both
+//         compatible with legacy single-product orders), or full validated
+//         multi-product order documents.
+// Fields (11 required for public/admin, 1 optional admin-only):
 //   - orderNumber: int (required, 1..1000000)
 //   - date: string (required, 0..10 chars, "" or YYYY-MM-DD in 2000-2099)
 //   - client: string (required, 1..100 public / 0..100 admin)
 //   - contact: string (required, 1..120 public / 0..120 admin)
 //   - status: string (required, 'Pending' public / ['Pending','Processing','Ready','Delivered'] admin)
+//   - paid: bool (optional, admin-only; forbidden on public create)
 //   - notes: string (required, 0..1000 chars)
 //   - items: list (required, 1..50 items; items[0] map with exact keys
 //            ['product','description','price','quantity','catalogId'])
@@ -273,13 +275,23 @@ service cloud.firestore {
 
     function validAdminOrderDoc(isCreate) {
       let d = request.resource.data;
-      return hasExactOrderKeys() &&
+      let requiredKeys = [
+        'orderNumber', 'date', 'client', 'contact', 'status', 'notes',
+        'items', 'total', 'source', 'createdAt', 'updatedAt'
+      ];
+      let allowedKeys = [
+        'orderNumber', 'date', 'client', 'contact', 'status', 'notes',
+        'items', 'total', 'source', 'createdAt', 'updatedAt', 'paid'
+      ];
+      return hasRequiredFields(requiredKeys) &&
+        hasOnlyAllowedFields(allowedKeys) &&
         d.orderNumber is int && d.orderNumber >= 1 && d.orderNumber <= 1000000 &&
         isValidOrderDate(d.date) &&
         isStringInRange(d.client, 0, 100) &&
         isStringInRange(d.contact, 0, 120) &&
         d.status is string &&
         d.status in ['Pending', 'Processing', 'Ready', 'Delivered'] &&
+        (!('paid' in d) || d.paid is bool) &&
         isStringInRange(d.notes, 0, 1000) &&
         d.items is list && d.items.size() >= 1 && d.items.size() <= 50 &&
         validOrderItem(d.items[0], false) &&
@@ -305,6 +317,15 @@ service cloud.firestore {
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']) &&
         request.resource.data.status is string &&
         request.resource.data.status in ['Pending', 'Processing', 'Ready', 'Delivered'] &&
+        request.resource.data.updatedAt is timestamp &&
+        request.resource.data.updatedAt == request.time;
+    }
+
+    function validPaidOnlyOrderUpdate() {
+      return resource != null &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['paid', 'updatedAt']) &&
+        'paid' in request.resource.data &&
+        request.resource.data.paid is bool &&
         request.resource.data.updatedAt is timestamp &&
         request.resource.data.updatedAt == request.time;
     }
@@ -339,7 +360,7 @@ service cloud.firestore {
     match /orders/{orderId} {
       allow get, list, delete: if isAdmin();
       allow create: if (isAdmin() && validAdminOrderDoc(true)) || validPublicOrderDoc();
-      allow update: if isAdmin() && (validStatusOnlyOrderUpdate() || validAdminOrderDoc(false));
+      allow update: if isAdmin() && (validStatusOnlyOrderUpdate() || validPaidOnlyOrderUpdate() || validAdminOrderDoc(false));
     }
 
     // ========================================================================
