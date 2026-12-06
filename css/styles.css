@@ -3179,3 +3179,302 @@ textarea {
   height: 100%;
   object-fit: contain;
 }
+
+/* ==========================================================================
+   Theme Toggle Button & Users Admin Styles
+   ========================================================================== */
+
+.theme-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+}
+
+@media (max-width: 520px) {
+  .theme-toggle-label {
+    display: none;
+  }
+}
+
+.user-role-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.user-role-pill.owner {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid var(--accent-border);
+}
+
+.user-role-pill.admin {
+  background: var(--delivered-bg);
+  color: var(--delivered-ink);
+  border: 1px solid #86efac;
+}
+
+.user-role-pill.standard {
+  background: var(--surface-muted);
+  color: var(--ink-muted);
+  border: 1px solid var(--border-strong);
+}
+
+.users-add-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 18px 20px;
+  margin-bottom: 18px;
+  box-shadow: var(--shadow-sm);
+}
+
+.users-add-form {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr auto auto;
+  gap: 10px;
+  align-items: end;
+}
+
+@media (max-width: 860px) {
+  .users-add-form {
+    grid-template-columns: 1fr;
+  }
+}
+
+.user-avatar-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.user-avatar-circle {
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid var(--accent-border);
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 0.85rem;
+  overflow: hidden;
+}
+
+.user-avatar-circle img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.access-pending-card {
+  max-width: 520px;
+  margin: 48px auto;
+  background: var(--surface);
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  padding: 32px 28px;
+  text-align: center;
+  box-shadow: var(--shadow-md);
+}
+
+/* ==========================================================================
+   Dark Mode (Vértice Slate & Cobalt)
+   ========================================================================== */
+
+:root[data-theme="dark"] {
+  --bg: #0d1520;
+  --surface: #142030;
+  --surface-muted: #1b2a40;
+  --border: #253852;
+  --border-strong: #355073;
+  --ink: #ecf3ff;
+  --ink-muted: #b2c5df;
+  --ink-subtle: #829ab8;
+  --accent: #4f86ff;
+  --accent-mid: #648ffc;
+  --accent-hover: #3b74f5;
+  --accent-soft: #1a2d4d;
+  --accent-pastel: #253f6e;
+  --accent-border: #3a5d96;
+
+  --pending-bg: #3b1721;
+  --pending-ink: #fda4af;
+  --processing-bg: #38270d;
+  --processing-ink: #fcd34d;
+  --ready-bg: #172b4d;
+  --ready-ink: #93c5fd;
+  --delivered-bg: #123322;
+  --delivered-ink: #86efac;
+
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.28);
+  --shadow-md: 0 12px 28px rgba(0, 0, 0, 0.42);
+  --shadow-lg: 0 22px 48px rgba(0, 0, 0, 0.56);
+  color-scheme: dark;
+}
+
+:root[data-theme="dark"] .site-header {
+  background: rgba(13, 21, 32, 0.9);
+}
+
+:root[data-theme="dark"] .brand-logo {
+  filter: brightness(1.24) drop-shadow(0 2px 10px rgba(79, 134, 255, 0.35));
+}
+
+:root[data-theme="dark"] .btn-primary {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+:root[data-theme="dark"] .btn-primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+:root[data-theme="dark"] .btn-danger-outline {
+  background: rgba(127, 29, 29, 0.2);
+  color: #fca5a5;
+  border-color: #7f1d1d;
+}
+
+:root[data-theme="dark"] .btn-danger-outline:hover:not(:disabled) {
+  background: rgba(153, 27, 27, 0.38);
+}
+
+:root[data-theme="dark"] .btn-unpaid {
+  background: rgba(22, 163, 74, 0.14);
+  color: #86efac;
+  border-color: #166534;
+}
+
+:root[data-theme="dark"] .btn-unpaid:hover:not(:disabled) {
+  background: rgba(22, 163, 74, 0.28);
+  border-color: #22c55e;
+}
+
+:root[data-theme="dark"] .paid-inline-badge,
+:root[data-theme="dark"] .user-role-pill.admin {
+  background: #123322;
+  color: #86efac;
+  border-color: #166534;
+}
+
+:root[data-theme="dark"] .orders-table tr.row-paid td {
+  background-color: rgba(22, 163, 74, 0.1);
+}
+
+:root[data-theme="dark"] .hero,
+:root[data-theme="dark"] .home-split-hero,
+:root[data-theme="dark"] .cat-hero {
+  background:
+    radial-gradient(rgba(100, 143, 252, 0.26) 1.15px, transparent 1.15px),
+    linear-gradient(180deg, #132136 0%, #0d1520 100%);
+  background-size: 26px 26px, 100% 100%;
+}
+
+:root[data-theme="dark"] .cat-controls-bar {
+  background: rgba(13, 21, 32, 0.93);
+}
+
+:root[data-theme="dark"] .home-mascot-stage {
+  background: linear-gradient(145deg, #1a2c47 0%, #142236 100%);
+}
+
+:root[data-theme="dark"] .home-mascot-badge {
+  background: rgba(20, 32, 48, 0.94);
+  color: #93b8ff;
+}
+
+:root[data-theme="dark"] .cat-hero-aside,
+:root[data-theme="dark"] .hero-mascot-pill {
+  background: linear-gradient(145deg, #1c3152 0%, #15243b 100%);
+}
+
+:root[data-theme="dark"] .hub-card-featured {
+  background: linear-gradient(180deg, #16253a 0%, #142030 100%);
+}
+
+:root[data-theme="dark"] .studio-banner,
+:root[data-theme="dark"] .surface-card[style*="gradient"] {
+  background: linear-gradient(135deg, #162438 0%, #1c2f4c 100%) !important;
+}
+
+:root[data-theme="dark"] .hub-art,
+:root[data-theme="dark"] .showcase-media,
+:root[data-theme="dark"] .product-media,
+:root[data-theme="dark"] .detail-visual-box,
+:root[data-theme="dark"] .admin-photo-thumb-wrap,
+:root[data-theme="dark"] .detail-thumb-btn,
+:root[data-theme="dark"] .hero-card-visual {
+  background: radial-gradient(circle at 50% 45%, #e6eeff 0%, #cfdcf8 100%);
+}
+
+:root[data-theme="dark"] .product-badge {
+  background: rgba(20, 32, 48, 0.92);
+  color: #93b8ff;
+  border-color: var(--border-strong);
+}
+
+:root[data-theme="dark"] .showcase-chip-muted {
+  background: #1f314a;
+  color: var(--ink-muted);
+}
+
+:root[data-theme="dark"] .pill-btn.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+:root[data-theme="dark"] .banner-error {
+  background: rgba(127, 29, 29, 0.25);
+  border-color: #991b1b;
+  color: #fecaca;
+}
+
+:root[data-theme="dark"] .bag-count-pill {
+  background: #0d1520;
+  color: #93b8ff;
+}
+
+:root[data-theme="dark"] .card-gallery-btn,
+:root[data-theme="dark"] .detail-nav-btn {
+  background: rgba(20, 32, 48, 0.92);
+  color: #ecf3ff;
+  border-color: var(--border-strong);
+}
+
+:root[data-theme="dark"] .mobile-bag-bar {
+  background: #1b2f4d;
+  border-color: var(--accent-border);
+}
+
+:root[data-theme="dark"] .toast {
+  background: #233856;
+  color: #ffffff;
+  border: 1px solid var(--border-strong);
+}
+
+/* Always keep printable/PDF receipt sheet clean white paper even in dark mode */
+:root[data-theme="dark"] .receipt-sheet {
+  --ink: #22323d;
+  --ink-muted: #4a5b68;
+  --ink-subtle: #6e7e8b;
+  --accent: #1c5dfd;
+  --border: #dce5f8;
+  --border-strong: #b6cafc;
+  background: #ffffff;
+  color: #22323d;
+}
+
+:root[data-theme="dark"] .receipt-sheet .rcp-logo,
+:root[data-theme="dark"] .receipt-sheet .tkt-logo {
+  filter: none;
+}

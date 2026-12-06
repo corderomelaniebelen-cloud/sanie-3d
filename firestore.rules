@@ -20,6 +20,33 @@ rules_version = '2';
 //   - createdAt: timestamp (optional; immutable if present on update)
 //   - updatedAt: timestamp (optional)
 //
+// Collection: adminEmails
+// Document ID: {emailKey} (lowercase email address, 1..200 chars, contains '@')
+// Access: Verified email self-get (to check email-based admin status) or admin
+//         full read/write. List, create, update, and delete are admin-only.
+// Fields (3 required, 3 optional):
+//   - email: string (required, 1..200 chars, email.lower() == {emailKey})
+//   - name: string (optional, 0..120 chars)
+//   - note: string (optional, 0..500 chars)
+//   - addedBy: string (optional, 0..200 chars)
+//   - createdAt: timestamp (required, == request.time on create, immutable on update)
+//   - updatedAt: timestamp (required, == request.time on create & update)
+//
+// Collection: users
+// Document ID: {uid} (Firebase Auth UID, 1..128 chars)
+// Access: Self-get/create/update (strictly non-privileged fields only; no role
+//         fields) or admin full read/list/create/update/delete.
+//         Contains user PII (email), so blanket authenticated reads are denied.
+// Fields (3 required, 4 optional self / 5 optional admin):
+//   - uid: string (required, must match {uid})
+//   - email: string (required, 0..200 chars; must match auth token email on self write)
+//   - displayName: string (optional, 0..120 chars)
+//   - photoURL: string (optional, "" or http(s) URL <= 500 chars)
+//   - lastLoginAt: timestamp (optional, == request.time on create; == request.time or unchanged on update)
+//   - createdAt: timestamp (optional, == request.time on create; immutable once set)
+//   - updatedAt: timestamp (required, == request.time on create & update)
+//   - note: string (optional, admin-only, 0..500 chars; immutable for non-admin owner)
+//
 // Collection: catalog
 // Document ID: {productId}
 // Access: Public read for active == true products only; full read/write for admins.
@@ -99,10 +126,27 @@ service cloud.firestore {
         request.auth.token.email_verified == true;
     }
 
+    function isVerifiedEmail() {
+      return isAuthenticated() &&
+        'email' in request.auth.token &&
+        request.auth.token.email is string &&
+        request.auth.token.email.size() > 0 &&
+        request.auth.token.email.size() <= 200 &&
+        !request.auth.token.email.matches(".*/.*") &&
+        'email_verified' in request.auth.token &&
+        request.auth.token.email_verified == true;
+    }
+
+    function isEmailAdmin() {
+      return isVerifiedEmail() &&
+        exists(/databases/$(database)/documents/adminEmails/$(request.auth.token.email.lower()));
+    }
+
     function isAdmin() {
       return isAuthenticated() && (
         isBootstrapAdmin() ||
-        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        isEmailAdmin()
       );
     }
 
@@ -139,6 +183,13 @@ service cloud.firestore {
 
     function isSafeImageUrl(url) {
       return url is string && (url == "" || isSafeNonEmptyImageUrl(url));
+    }
+
+    function isSafeHttpUrlOrEmpty(url) {
+      return url is string && (
+        url == "" ||
+        (url.size() <= 500 && url.matches("(?i)^https?://.+"))
+      );
     }
 
     function isValidCatalogImages(images) {
@@ -185,6 +236,114 @@ service cloud.firestore {
           (resource != null &&
            (!('createdAt' in resource.data) ||
             (('createdAt' in d) && d.createdAt == resource.data.createdAt))));
+    }
+
+    function validAdminEmailDoc(emailKey, isCreate) {
+      let d = request.resource.data;
+      let requiredKeys = ['email', 'createdAt', 'updatedAt'];
+      let allowedKeys = ['email', 'name', 'note', 'addedBy', 'createdAt', 'updatedAt'];
+      return isStringInRange(emailKey, 1, 200) &&
+        emailKey == emailKey.lower() &&
+        emailKey.matches("^[^\\s@/]+@[^\\s@/]+\\.[^\\s@/]+$") &&
+        hasRequiredFields(requiredKeys) &&
+        hasOnlyAllowedFields(allowedKeys) &&
+        isStringInRange(d.email, 1, 200) &&
+        d.email.lower() == emailKey &&
+        (!('name' in d) || isStringInRange(d.name, 0, 120)) &&
+        (!('note' in d) || isStringInRange(d.note, 0, 500)) &&
+        (!('addedBy' in d) || isStringInRange(d.addedBy, 0, 200)) &&
+        d.createdAt is timestamp &&
+        d.updatedAt is timestamp &&
+        d.updatedAt == request.time &&
+        ((isCreate && d.createdAt == request.time) ||
+         (!isCreate &&
+          resource != null &&
+          (!('createdAt' in resource.data)
+            ? d.createdAt == request.time
+            : (areImmutableFieldsUnchanged(['createdAt']) &&
+               d.createdAt == resource.data.createdAt))));
+    }
+
+    function validSelfUserDoc(uid, isCreate) {
+      let d = request.resource.data;
+      let requiredKeys = ['uid', 'email', 'updatedAt'];
+      let createAllowedKeys = [
+        'uid', 'email', 'displayName', 'photoURL',
+        'lastLoginAt', 'createdAt', 'updatedAt'
+      ];
+      let updateAllowedKeys = [
+        'uid', 'email', 'displayName', 'photoURL',
+        'lastLoginAt', 'createdAt', 'updatedAt', 'note'
+      ];
+      return isStringInRange(uid, 1, 128) &&
+        hasRequiredFields(requiredKeys) &&
+        (isCreate
+          ? hasOnlyAllowedFields(createAllowedKeys)
+          : (hasOnlyAllowedFields(updateAllowedKeys) &&
+             resource != null &&
+             areImmutableFieldsUnchanged(['note']))) &&
+        d.uid is string && d.uid == uid &&
+        d.email is string && d.email.size() <= 200 &&
+        ('email' in request.auth.token && request.auth.token.email is string
+          ? d.email.lower() == request.auth.token.email.lower()
+          : d.email == '') &&
+        (!('displayName' in d) || isStringInRange(d.displayName, 0, 120)) &&
+        (!('photoURL' in d) || isSafeHttpUrlOrEmpty(d.photoURL)) &&
+        (!('lastLoginAt' in d) ||
+          (d.lastLoginAt is timestamp &&
+           (d.lastLoginAt == request.time ||
+            (!isCreate &&
+             resource != null &&
+             'lastLoginAt' in resource.data &&
+             d.lastLoginAt == resource.data.lastLoginAt)))) &&
+        d.updatedAt is timestamp &&
+        d.updatedAt == request.time &&
+        (isCreate
+          ? (!('createdAt' in d) || (d.createdAt is timestamp && d.createdAt == request.time))
+          : (resource != null &&
+             ('createdAt' in resource.data
+               ? ('createdAt' in d &&
+                  d.createdAt is timestamp &&
+                  areImmutableFieldsUnchanged(['createdAt']) &&
+                  d.createdAt == resource.data.createdAt)
+               : (!('createdAt' in d) ||
+                  (d.createdAt is timestamp && d.createdAt == request.time)))));
+    }
+
+    function validAdminUserDoc(uid, isCreate) {
+      let d = request.resource.data;
+      let requiredKeys = ['uid', 'email', 'updatedAt'];
+      let allowedKeys = [
+        'uid', 'email', 'displayName', 'photoURL',
+        'lastLoginAt', 'createdAt', 'updatedAt', 'note'
+      ];
+      return isStringInRange(uid, 1, 128) &&
+        hasRequiredFields(requiredKeys) &&
+        hasOnlyAllowedFields(allowedKeys) &&
+        d.uid is string && d.uid == uid &&
+        d.email is string && d.email.size() <= 200 &&
+        (!('displayName' in d) || isStringInRange(d.displayName, 0, 120)) &&
+        (!('photoURL' in d) || isSafeHttpUrlOrEmpty(d.photoURL)) &&
+        (!('note' in d) || isStringInRange(d.note, 0, 500)) &&
+        (!('lastLoginAt' in d) ||
+          (d.lastLoginAt is timestamp &&
+           (d.lastLoginAt == request.time ||
+            (!isCreate &&
+             resource != null &&
+             'lastLoginAt' in resource.data &&
+             d.lastLoginAt == resource.data.lastLoginAt)))) &&
+        d.updatedAt is timestamp &&
+        d.updatedAt == request.time &&
+        (isCreate
+          ? (!('createdAt' in d) || (d.createdAt is timestamp && d.createdAt == request.time))
+          : (resource != null &&
+             ('createdAt' in resource.data
+               ? ('createdAt' in d &&
+                  d.createdAt is timestamp &&
+                  areImmutableFieldsUnchanged(['createdAt']) &&
+                  d.createdAt == resource.data.createdAt)
+               : (!('createdAt' in d) ||
+                  (d.createdAt is timestamp && d.createdAt == request.time)))));
     }
 
     function validCatalogDoc(isCreate) {
@@ -339,6 +498,27 @@ service cloud.firestore {
       allow list: if isAdmin();
       allow create: if isAdmin() && validAdminDoc(uid, true);
       allow update: if isAdmin() && validAdminDoc(uid, false);
+      allow delete: if isAdmin();
+    }
+
+    match /adminEmails/{emailKey} {
+      allow get: if isAdmin() || (
+        isVerifiedEmail() &&
+        request.auth.token.email.lower() == emailKey
+      );
+      allow list: if isAdmin();
+      allow create: if isAdmin() && validAdminEmailDoc(emailKey, true);
+      allow update: if isAdmin() && validAdminEmailDoc(emailKey, false);
+      allow delete: if isAdmin();
+    }
+
+    match /users/{uid} {
+      allow get: if isAuthenticated() && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if (isOwner(uid) && validSelfUserDoc(uid, true)) ||
+        (isAdmin() && validAdminUserDoc(uid, true));
+      allow update: if (isOwner(uid) && validSelfUserDoc(uid, false)) ||
+        (isAdmin() && validAdminUserDoc(uid, false));
       allow delete: if isAdmin();
     }
 

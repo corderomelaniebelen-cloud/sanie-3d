@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Panel Admin — Vértice</title>
   <link rel="icon" type="image/png" href="./assets/cat-peek.png?v=20261129b" />
-  <link rel="stylesheet" href="./css/styles.css?v=20261205" />
+  <link rel="stylesheet" href="./css/styles.css?v=20261206" />
+  <script src="./js/theme.js?v=20261206"></script>
 </head>
 <body>
   <header class="site-header">
@@ -57,6 +58,24 @@
     </div>
   </section>
 
+  <!-- Pantalla de Cuenta Registrada sin Permisos de Admin -->
+  <section id="accessPendingSection" class="container hidden">
+    <div class="access-pending-card">
+      <img src="./assets/cat-peek.png?v=20261129b" alt="Esperando permiso" style="height:78px;width:auto;margin:0 auto 14px;display:block;" />
+      <h1 style="margin:0 0 8px;font-family:var(--font-display);font-size:1.55rem;">Tu cuenta quedó registrada</h1>
+      <p style="margin:0 0 14px;color:var(--ink-muted);font-size:0.94rem;">
+        Iniciaste sesión como <strong id="pendingUserEmail" class="mono"></strong>, pero todavía no tenés rol de administrador en Vértice.
+      </p>
+      <p style="margin:0 0 20px;color:var(--ink-subtle);font-size:0.86rem;">
+        La administradora ya puede ver tu cuenta en la sección <strong>Usuarios</strong> y habilitar tu acceso con un clic.
+      </p>
+      <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">
+        <button id="btnRetryAccess" type="button" class="btn btn-accent btn-sm">Volver a comprobar acceso</button>
+        <a href="./" class="btn btn-outline btn-sm">Ir al inicio</a>
+      </div>
+    </div>
+  </section>
+
   <!-- Panel Principal Admin -->
   <main id="adminSection" class="admin-shell hidden">
     <div class="container-wide">
@@ -64,12 +83,13 @@
 
       <div class="admin-topbar">
         <div>
-          <h1 style="margin:0;font-family:var(--font-display);font-size:1.7rem;letter-spacing:-0.015em;">Control de Pedidos y Catálogo · Vértice</h1>
-          <p style="margin:4px 0 0;color:var(--ink-muted);font-size:0.9rem;">Cada pedido agrupa sus productos y suma el total automáticamente.</p>
+          <h1 style="margin:0;font-family:var(--font-display);font-size:1.7rem;letter-spacing:-0.015em;">Control de Pedidos, Catálogo y Usuarios · Vértice</h1>
+          <p style="margin:4px 0 0;color:var(--ink-muted);font-size:0.9rem;">Gestioná pedidos, productos, pagos y permisos de administrador.</p>
         </div>
         <div class="tab-bar" role="tablist">
           <button id="tabOrders" class="tab-btn active" type="button" role="tab">Pedidos</button>
           <button id="tabCatalog" class="tab-btn" type="button" role="tab">Catálogo público</button>
+          <button id="tabUsers" class="tab-btn" type="button" role="tab">Usuarios</button>
         </div>
       </div>
 
@@ -161,6 +181,74 @@
         </div>
 
         <div id="adminCatalogGrid" class="catalog-grid"></div>
+      </section>
+
+      <!-- TAB 3: USUARIOS Y PERMISOS -->
+      <section id="usersView" class="hidden">
+        <div class="kpi-grid" style="grid-template-columns: repeat(3, 1fr);">
+          <div class="kpi-card">
+            <span class="kpi-label total">Usuarios registrados</span>
+            <div class="kpi-value mono" id="kpiUsersTotal">0</div>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label delivered">Administradores</span>
+            <div class="kpi-value mono" id="kpiUsersAdmins">0</div>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label processing">Sin rol admin</span>
+            <div class="kpi-value mono" id="kpiUsersStandard">0</div>
+          </div>
+        </div>
+
+        <div class="users-add-card">
+          <h3 style="margin:0 0 4px;font-family:var(--font-display);font-size:1.15rem;">Autorizar o agregar usuario por correo</h3>
+          <p style="margin:0 0 12px;font-size:0.85rem;color:var(--ink-muted);">
+            Ingresá el correo de Google de una persona para darle acceso de administrador incluso antes de que inicie sesión por primera vez. También podés activar o quitar permisos a cualquier usuario que ya haya iniciado sesión abajo.
+          </p>
+          <form id="addAdminEmailForm" class="users-add-form">
+            <div class="field">
+              <label for="uEmail">Correo electrónico</label>
+              <input id="uEmail" class="input" type="email" maxlength="200" required placeholder="Ej: persona@gmail.com" />
+            </div>
+            <div class="field">
+              <label for="uName">Nombre (opcional)</label>
+              <input id="uName" class="input" type="text" maxlength="120" placeholder="Ej: Juan" />
+            </div>
+            <label style="display:flex;align-items:center;gap:7px;font-size:0.86rem;font-weight:600;padding-bottom:9px;cursor:pointer;white-space:nowrap;">
+              <input id="uGrantAdmin" type="checkbox" checked />
+              Dar Administrador
+            </label>
+            <button id="btnAddAdminEmail" type="submit" class="btn btn-accent">Guardar</button>
+          </form>
+        </div>
+
+        <div class="toolbar">
+          <div class="toolbar-group">
+            <input id="usersSearch" class="input" type="search" placeholder="Buscar usuario por nombre o correo..." style="max-width:300px;" />
+          </div>
+          <span style="font-size:0.84rem;color:var(--ink-muted);">Cualquier cambio de rol aplica al instante.</span>
+        </div>
+
+        <div class="table-card">
+          <div class="table-scroll">
+            <table class="orders-table">
+              <thead>
+                <tr>
+                  <th>Usuario</th>
+                  <th>Correo</th>
+                  <th>Rol actual</th>
+                  <th>Último acceso / alta</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="usersTableBody">
+                <tr>
+                  <td colspan="5" class="empty-state">Cargando usuarios...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
       </section>
     </div>
   </main>
@@ -353,6 +441,6 @@
 
   <div id="toastContainer" class="toast-container"></div>
 
-  <script type="module" src="./js/admin.js?v=20261205"></script>
+  <script type="module" src="./js/admin.js?v=20261206"></script>
 </body>
 </html>

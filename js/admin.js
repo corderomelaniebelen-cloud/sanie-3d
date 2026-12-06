@@ -1,6 +1,7 @@
 import {
   db,
   auth,
+  ADMIN_EMAIL,
   ORDER_STATUSES,
   MAX_PRODUCT_IMAGES,
   STARTER_CATALOG,
@@ -17,13 +18,14 @@ import {
   formatMoneyOrDash,
   formatQuantity,
   formatShortDate,
+  formatTimestampDate,
   computeDaysLeft,
   todayISO,
   addDaysISO,
   escapeHtml
-} from "./firebase.js?v=20261205";
-import { getProductIllustration } from "./icons.js?v=20261205";
-import { openReceiptModal } from "./receipt.js?v=20261205";
+} from "./firebase.js?v=20261206";
+import { getProductIllustration } from "./icons.js?v=20261206";
+import { openReceiptModal } from "./receipt.js?v=20261206";
 import {
   GoogleAuthProvider,
   signInWithPopup,
@@ -34,6 +36,7 @@ import {
 import {
   collection,
   doc,
+  getDoc,
   addDoc,
   setDoc,
   updateDoc,
@@ -46,6 +49,8 @@ import {
 } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
 const authSection = document.getElementById("authSection");
+const accessPendingSection = document.getElementById("accessPendingSection");
+const pendingUserEmail = document.getElementById("pendingUserEmail");
 const adminSection = document.getElementById("adminSection");
 const adminUserEmail = document.getElementById("adminUserEmail");
 const btnSignOut = document.getElementById("btnSignOut");
@@ -54,8 +59,21 @@ const permissionErrorBanner = document.getElementById("permissionErrorBanner");
 
 const tabOrders = document.getElementById("tabOrders");
 const tabCatalog = document.getElementById("tabCatalog");
+const tabUsers = document.getElementById("tabUsers");
 const ordersView = document.getElementById("ordersView");
 const catalogView = document.getElementById("catalogView");
+const usersView = document.getElementById("usersView");
+
+const kpiUsersTotal = document.getElementById("kpiUsersTotal");
+const kpiUsersAdmins = document.getElementById("kpiUsersAdmins");
+const kpiUsersStandard = document.getElementById("kpiUsersStandard");
+const addAdminEmailForm = document.getElementById("addAdminEmailForm");
+const uEmail = document.getElementById("uEmail");
+const uName = document.getElementById("uName");
+const uGrantAdmin = document.getElementById("uGrantAdmin");
+const btnAddAdminEmail = document.getElementById("btnAddAdminEmail");
+const usersSearch = document.getElementById("usersSearch");
+const usersTableBody = document.getElementById("usersTableBody");
 
 const seedOrdersBanner = document.getElementById("seedOrdersBanner");
 const ordersTableBody = document.getElementById("ordersTableBody");
@@ -115,11 +133,17 @@ const saveAdminProductBtn = document.getElementById("saveAdminProductBtn");
 
 let orders = [];
 let catalogItems = [];
+let userDocs = [];
+let adminUidDocs = [];
+let adminEmailDocs = [];
 let modalItems = [];
 let modalProductImages = [];
 let sortByDeliveryDate = false;
 let unsubOrders = null;
 let unsubCatalog = null;
+let unsubUsers = null;
+let unsubAdmins = null;
+let unsubAdminEmails = null;
 
 function showToast(message, isError = false) {
   const container = document.getElementById("toastContainer");
@@ -183,6 +207,9 @@ btnSignOut.addEventListener("click", async () => {
 function stopListeners() {
   if (unsubOrders) { unsubOrders(); unsubOrders = null; }
   if (unsubCatalog) { unsubCatalog(); unsubCatalog = null; }
+  if (unsubUsers) { unsubUsers(); unsubUsers = null; }
+  if (unsubAdmins) { unsubAdmins(); unsubAdmins = null; }
+  if (unsubAdminEmails) { unsubAdminEmails(); unsubAdminEmails = null; }
 }
 
 function getMaxOrderNumber() {
@@ -988,21 +1015,518 @@ function startListeners() {
       console.error("Error leyendo catálogo:", err);
     }
   );
+
+  unsubUsers = onSnapshot(
+    collection(db, "users"),
+    (snap) => {
+      userDocs = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      renderUsersTable();
+    },
+    (err) => console.error("Error leyendo usuarios:", err)
+  );
+
+  unsubAdmins = onSnapshot(
+    collection(db, "admins"),
+    (snap) => {
+      adminUidDocs = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      renderUsersTable();
+    },
+    (err) => console.error("Error leyendo admins:", err)
+  );
+
+  unsubAdminEmails = onSnapshot(
+    collection(db, "adminEmails"),
+    (snap) => {
+      adminEmailDocs = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      renderUsersTable();
+    },
+    (err) => console.error("Error leyendo adminEmails:", err)
+  );
+}
+
+// ==========================================================================
+// User & Admin Role Management
+// ==========================================================================
+
+function makeDirectoryIdFromEmail(emailLower) {
+  return "email_" + emailLower.replace(/[^a-z0-9._-]/g, "_").slice(0, 110);
+}
+
+function getMergedUsers() {
+  const byKey = new Map();
+  const ownerEmail = ADMIN_EMAIL.toLowerCase();
+
+  // Always include bootstrap owner
+  byKey.set(`email:${ownerEmail}`, {
+    key: `email:${ownerEmail}`,
+    uid: "",
+    email: ADMIN_EMAIL,
+    emailLower: ownerEmail,
+    displayName: "Propietaria (Vértice)",
+    photoURL: "",
+    isOwner: true,
+    hasUidAdmin: false,
+    hasEmailAdmin: false,
+    inUsersCollection: false,
+    userDocIds: [],
+    lastSeen: null
+  });
+
+  // 1. Registered users directory
+  for (const u of userDocs) {
+    const emailLower = String(u.email || "").trim().toLowerCase();
+    const mapKey = emailLower ? `email:${emailLower}` : `uid:${u.id}`;
+    const existing = byKey.get(mapKey);
+    const isRealUid = !u.id.startsWith("email_");
+    if (existing) {
+      if (isRealUid) existing.uid = u.id;
+      else if (!existing.uid) existing.uid = u.id;
+      if (u.displayName) existing.displayName = u.displayName;
+      if (u.photoURL) existing.photoURL = u.photoURL;
+      existing.inUsersCollection = true;
+      existing.userDocIds.push(u.id);
+      if (u.lastLoginAt || u.updatedAt || u.createdAt) {
+        existing.lastSeen = u.lastLoginAt || u.updatedAt || u.createdAt;
+      }
+    } else {
+      byKey.set(mapKey, {
+        key: mapKey,
+        uid: u.id,
+        email: u.email || "",
+        emailLower,
+        displayName: u.displayName || "",
+        photoURL: u.photoURL || "",
+        isOwner: emailLower === ownerEmail,
+        hasUidAdmin: false,
+        hasEmailAdmin: false,
+        inUsersCollection: true,
+        userDocIds: [u.id],
+        lastSeen: u.lastLoginAt || u.updatedAt || u.createdAt || null
+      });
+    }
+  }
+
+  // 2. UID-based admins
+  for (const a of adminUidDocs) {
+    const emailLower = String(a.email || "").trim().toLowerCase();
+    let entry = emailLower ? byKey.get(`email:${emailLower}`) : null;
+    if (!entry) {
+      for (const candidate of byKey.values()) {
+        if (candidate.uid === a.id) {
+          entry = candidate;
+          break;
+        }
+      }
+    }
+    if (entry) {
+      entry.hasUidAdmin = true;
+      if (!entry.uid || entry.uid.startsWith("email_")) entry.uid = a.id;
+      if (!entry.displayName && (a.displayName || a.name)) {
+        entry.displayName = a.displayName || a.name;
+      }
+      if (!entry.lastSeen) entry.lastSeen = a.updatedAt || a.createdAt || null;
+    } else {
+      const mapKey = emailLower ? `email:${emailLower}` : `uid:${a.id}`;
+      byKey.set(mapKey, {
+        key: mapKey,
+        uid: a.id,
+        email: a.email || "",
+        emailLower,
+        displayName: a.displayName || a.name || "",
+        photoURL: "",
+        isOwner: emailLower === ownerEmail,
+        hasUidAdmin: true,
+        hasEmailAdmin: false,
+        inUsersCollection: false,
+        userDocIds: [],
+        lastSeen: a.updatedAt || a.createdAt || null
+      });
+    }
+  }
+
+  // 3. Pre-authorized email admins
+  for (const ae of adminEmailDocs) {
+    const emailLower = String(ae.email || ae.id || "").trim().toLowerCase();
+    if (!emailLower) continue;
+    const mapKey = `email:${emailLower}`;
+    const existing = byKey.get(mapKey);
+    if (existing) {
+      existing.hasEmailAdmin = true;
+      if (!existing.displayName && ae.name) existing.displayName = ae.name;
+      if (!existing.lastSeen) existing.lastSeen = ae.updatedAt || ae.createdAt || null;
+    } else {
+      byKey.set(mapKey, {
+        key: mapKey,
+        uid: "",
+        email: ae.email || emailLower,
+        emailLower,
+        displayName: ae.name || "",
+        photoURL: "",
+        isOwner: emailLower === ownerEmail,
+        hasUidAdmin: false,
+        hasEmailAdmin: true,
+        inUsersCollection: false,
+        userDocIds: [],
+        lastSeen: ae.updatedAt || ae.createdAt || null
+      });
+    }
+  }
+
+  const merged = Array.from(byKey.values()).map((entry) => ({
+    ...entry,
+    isAdmin: entry.isOwner || entry.hasUidAdmin || entry.hasEmailAdmin
+  }));
+
+  merged.sort((a, b) => {
+    if (a.isOwner !== b.isOwner) return a.isOwner ? -1 : 1;
+    if (a.isAdmin !== b.isAdmin) return a.isAdmin ? -1 : 1;
+    return (a.emailLower || a.uid).localeCompare(b.emailLower || b.uid);
+  });
+
+  return merged;
+}
+
+function renderUsersTable() {
+  if (!usersTableBody) return;
+  const all = getMergedUsers();
+  const adminsCount = all.filter((u) => u.isAdmin).length;
+  const standardCount = all.length - adminsCount;
+
+  if (kpiUsersTotal) kpiUsersTotal.textContent = String(all.length);
+  if (kpiUsersAdmins) kpiUsersAdmins.textContent = String(adminsCount);
+  if (kpiUsersStandard) kpiUsersStandard.textContent = String(standardCount);
+
+  const term = (usersSearch?.value || "").trim().toLowerCase();
+  const visible = all.filter((u) => {
+    if (!term) return true;
+    return (
+      u.emailLower.includes(term) ||
+      (u.displayName || "").toLowerCase().includes(term) ||
+      (u.uid || "").toLowerCase().includes(term)
+    );
+  });
+
+  if (visible.length === 0) {
+    usersTableBody.innerHTML = `<tr><td colspan="5" class="empty-state">No encontramos usuarios para ese filtro.</td></tr>`;
+    return;
+  }
+
+  usersTableBody.innerHTML = visible
+    .map((u) => {
+      const initials = ((u.displayName || u.email || "U").trim()[0] || "U").toUpperCase();
+      const avatarHtml = u.photoURL
+        ? `<img src="${escapeHtml(u.photoURL)}" alt="" />`
+        : escapeHtml(initials);
+      const isPreOnly = !u.uid || u.uid.startsWith("email_");
+      const subMeta = isPreOnly
+        ? `<span class="contact-sub">Pre-autorizado (aún no inició sesión)</span>`
+        : `<span class="contact-sub mono">UID: ${escapeHtml(u.uid.slice(0, 12))}…</span>`;
+
+      let roleHtml = `<span class="user-role-pill standard">Sin permisos</span>`;
+      if (u.isOwner) {
+        roleHtml = `<span class="user-role-pill owner">★ Propietaria · Admin</span>`;
+      } else if (u.isAdmin) {
+        roleHtml = `<span class="user-role-pill admin">✓ Administrador</span>`;
+      }
+
+      const actionsHtml = u.isOwner
+        ? `<span style="font-size:0.8rem;color:var(--ink-subtle);font-weight:600;">Cuenta principal</span>`
+        : `
+          <div class="row-actions">
+            <button
+              type="button"
+              class="btn ${u.isAdmin ? "btn-outline" : "btn-paid"} btn-sm js-toggle-user-admin"
+              data-key="${escapeHtml(u.key)}"
+            >${u.isAdmin ? "Quitar Admin" : "Dar Admin"}</button>
+            <button
+              type="button"
+              class="btn btn-danger-outline btn-sm js-del-user-entry"
+              data-key="${escapeHtml(u.key)}"
+            >Borrar</button>
+          </div>`;
+
+      return `
+        <tr>
+          <td>
+            <div class="user-avatar-cell">
+              <div class="user-avatar-circle">${avatarHtml}</div>
+              <div>
+                <strong>${escapeHtml(u.displayName || "Sin nombre")}</strong>
+                ${subMeta}
+              </div>
+            </div>
+          </td>
+          <td class="mono" style="font-size:0.84rem;">${escapeHtml(u.email || "—")}</td>
+          <td>${roleHtml}</td>
+          <td class="mono" style="font-size:0.82rem;color:var(--ink-muted);">${escapeHtml(formatTimestampDate(u.lastSeen))}</td>
+          <td>${actionsHtml}</td>
+        </tr>`;
+    })
+    .join("");
+
+  usersTableBody.querySelectorAll(".js-toggle-user-admin").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const entry = getMergedUsers().find((x) => x.key === btn.dataset.key);
+      if (!entry || entry.isOwner) return;
+      btn.disabled = true;
+      try {
+        if (entry.isAdmin) {
+          await revokeAdminFromEntry(entry);
+          showToast(`Se quitó el rol administrador a ${entry.email || entry.displayName || entry.uid}`);
+        } else {
+          await grantAdminToEntry(entry);
+          showToast(`${entry.email || entry.displayName || entry.uid} ahora es Administrador`);
+        }
+      } catch (err) {
+        console.error("Error cambiando rol:", err);
+        btn.disabled = false;
+        showToast("No se pudo actualizar el rol: " + (err.message || ""), true);
+      }
+    });
+  });
+
+  usersTableBody.querySelectorAll(".js-del-user-entry").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const entry = getMergedUsers().find((x) => x.key === btn.dataset.key);
+      if (!entry || entry.isOwner) return;
+      btn.disabled = true;
+      try {
+        await deleteUserEntry(entry);
+        showToast("Usuario eliminado de la lista");
+      } catch (err) {
+        console.error("Error eliminando usuario:", err);
+        btn.disabled = false;
+        showToast("No se pudo eliminar el usuario", true);
+      }
+    });
+  });
+}
+
+async function grantAdminToEntry(entry) {
+  const batch = writeBatch(db);
+  const actor = auth.currentUser?.email || "";
+
+  if (entry.uid && !entry.uid.startsWith("email_")) {
+    const adminRef = doc(db, "admins", entry.uid);
+    const exists = adminUidDocs.some((a) => a.id === entry.uid);
+    if (exists) {
+      batch.update(adminRef, {
+        email: entry.email || "",
+        displayName: (entry.displayName || "").slice(0, 120),
+        role: "admin",
+        active: true,
+        addedBy: actor,
+        updatedAt: serverTimestamp()
+      });
+    } else {
+      batch.set(adminRef, {
+        uid: entry.uid,
+        email: entry.email || "",
+        displayName: (entry.displayName || "").slice(0, 120),
+        role: "admin",
+        active: true,
+        addedBy: actor,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      });
+    }
+  }
+
+  if (entry.emailLower) {
+    const emailRef = doc(db, "adminEmails", entry.emailLower);
+    const exists = adminEmailDocs.some((a) => a.id === entry.emailLower);
+    if (exists) {
+      batch.update(emailRef, {
+        email: entry.emailLower,
+        name: (entry.displayName || "").slice(0, 120),
+        addedBy: actor,
+        updatedAt: serverTimestamp()
+      });
+    } else {
+      batch.set(emailRef, {
+        email: entry.emailLower,
+        name: (entry.displayName || "").slice(0, 120),
+        addedBy: actor,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      });
+    }
+  }
+
+  await batch.commit();
+}
+
+async function revokeAdminFromEntry(entry) {
+  const batch = writeBatch(db);
+
+  if (entry.uid && adminUidDocs.some((a) => a.id === entry.uid)) {
+    batch.delete(doc(db, "admins", entry.uid));
+  }
+  if (entry.emailLower && adminEmailDocs.some((a) => a.id === entry.emailLower)) {
+    batch.delete(doc(db, "adminEmails", entry.emailLower));
+  }
+  // Keep them visible as a standard user in the directory if they were only pre-authorized by email
+  if (!entry.inUsersCollection && entry.emailLower) {
+    const dirId = makeDirectoryIdFromEmail(entry.emailLower);
+    batch.set(doc(db, "users", dirId), {
+      uid: dirId,
+      email: entry.emailLower,
+      displayName: (entry.displayName || "").slice(0, 120),
+      photoURL: "",
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp()
+    });
+  }
+
+  await batch.commit();
+}
+
+async function deleteUserEntry(entry) {
+  const batch = writeBatch(db);
+  if (entry.uid && adminUidDocs.some((a) => a.id === entry.uid)) {
+    batch.delete(doc(db, "admins", entry.uid));
+  }
+  if (entry.emailLower && adminEmailDocs.some((a) => a.id === entry.emailLower)) {
+    batch.delete(doc(db, "adminEmails", entry.emailLower));
+  }
+  for (const docId of entry.userDocIds || []) {
+    batch.delete(doc(db, "users", docId));
+  }
+  await batch.commit();
+}
+
+async function registerSignedInUser(user) {
+  try {
+    const ref = doc(db, "users", user.uid);
+    const snap = await getDoc(ref);
+    const safePhoto = /^https?:\/\//i.test(user.photoURL || "")
+      ? String(user.photoURL).slice(0, 500)
+      : "";
+    const payload = {
+      uid: user.uid,
+      email: String(user.email || "").slice(0, 200),
+      displayName: String(user.displayName || "").slice(0, 120),
+      photoURL: safePhoto,
+      lastLoginAt: serverTimestamp(),
+      updatedAt: serverTimestamp()
+    };
+    if (snap.exists()) {
+      await updateDoc(ref, payload);
+    } else {
+      await setDoc(ref, { ...payload, createdAt: serverTimestamp() });
+    }
+  } catch (err) {
+    console.warn("No se pudo registrar perfil de usuario:", err);
+  }
+}
+
+async function checkUserIsAdmin(user) {
+  const emailLower = String(user.email || "").trim().toLowerCase();
+  if (emailLower === ADMIN_EMAIL.toLowerCase() && user.emailVerified) {
+    return true;
+  }
+  try {
+    const uidSnap = await getDoc(doc(db, "admins", user.uid));
+    if (uidSnap.exists()) return true;
+  } catch {
+    // continue
+  }
+  if (emailLower && user.emailVerified) {
+    try {
+      const emailSnap = await getDoc(doc(db, "adminEmails", emailLower));
+      if (emailSnap.exists()) return true;
+    } catch {
+      // continue
+    }
+  }
+  return false;
 }
 
 // Tabs
-tabOrders.addEventListener("click", () => {
-  tabOrders.classList.add("active");
-  tabCatalog.classList.remove("active");
-  ordersView.classList.remove("hidden");
-  catalogView.classList.add("hidden");
+function switchAdminTab(tabName) {
+  const isOrders = tabName === "orders";
+  const isCatalog = tabName === "catalog";
+  const isUsers = tabName === "users";
+
+  tabOrders.classList.toggle("active", isOrders);
+  tabCatalog.classList.toggle("active", isCatalog);
+  tabUsers?.classList.toggle("active", isUsers);
+
+  ordersView.classList.toggle("hidden", !isOrders);
+  catalogView.classList.toggle("hidden", !isCatalog);
+  usersView?.classList.toggle("hidden", !isUsers);
+}
+
+tabOrders.addEventListener("click", () => switchAdminTab("orders"));
+tabCatalog.addEventListener("click", () => switchAdminTab("catalog"));
+tabUsers?.addEventListener("click", () => switchAdminTab("users"));
+
+usersSearch?.addEventListener("input", renderUsersTable);
+
+addAdminEmailForm?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const emailLower = uEmail.value.trim().toLowerCase();
+  const nameVal = uName.value.trim().slice(0, 120);
+  const grantAdmin = Boolean(uGrantAdmin?.checked);
+
+  if (!emailLower || !emailLower.includes("@")) {
+    showToast("Ingresá un correo electrónico válido.", true);
+    return;
+  }
+  if (emailLower === ADMIN_EMAIL.toLowerCase()) {
+    showToast("Esa es la cuenta principal propietaria (ya es Administradora).");
+    return;
+  }
+
+  btnAddAdminEmail.disabled = true;
+  try {
+    const existing = getMergedUsers().find((u) => u.emailLower === emailLower);
+    if (grantAdmin) {
+      await grantAdminToEntry(
+        existing || {
+          uid: "",
+          email: emailLower,
+          emailLower,
+          displayName: nameVal
+        }
+      );
+      showToast(`${emailLower} autorizado como Administrador`);
+    } else {
+      const batch = writeBatch(db);
+      if (existing?.uid && adminUidDocs.some((a) => a.id === existing.uid)) {
+        batch.delete(doc(db, "admins", existing.uid));
+      }
+      if (adminEmailDocs.some((a) => a.id === emailLower)) {
+        batch.delete(doc(db, "adminEmails", emailLower));
+      }
+      if (!existing?.inUsersCollection) {
+        const dirId = makeDirectoryIdFromEmail(emailLower);
+        batch.set(doc(db, "users", dirId), {
+          uid: dirId,
+          email: emailLower,
+          displayName: nameVal,
+          photoURL: "",
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp()
+        });
+      }
+      await batch.commit();
+      showToast(`${emailLower} guardado sin rol administrador`);
+    }
+    addAdminEmailForm.reset();
+    if (uGrantAdmin) uGrantAdmin.checked = true;
+  } catch (err) {
+    console.error("Error guardando usuario:", err);
+    showToast("No se pudo guardar el usuario: " + (err.message || ""), true);
+  } finally {
+    btnAddAdminEmail.disabled = false;
+  }
 });
 
-tabCatalog.addEventListener("click", () => {
-  tabCatalog.classList.add("active");
-  tabOrders.classList.remove("active");
-  catalogView.classList.remove("hidden");
-  ordersView.classList.add("hidden");
+document.getElementById("btnRetryAccess")?.addEventListener("click", () => {
+  if (auth.currentUser) {
+    handleSignedInUser(auth.currentUser);
+  }
 });
 
 // Toolbar & filters
@@ -1217,16 +1741,33 @@ adminProductForm.addEventListener("submit", async (e) => {
   }
 });
 
-onAuthStateChanged(auth, (user) => {
-  if (user) {
-    authSection.classList.add("hidden");
+async function handleSignedInUser(user) {
+  authSection.classList.add("hidden");
+  btnSignOut.classList.remove("hidden");
+  adminUserEmail.textContent = user.email || user.uid;
+
+  await registerSignedInUser(user);
+  const allowed = await checkUserIsAdmin(user);
+
+  if (allowed) {
+    accessPendingSection?.classList.add("hidden");
     adminSection.classList.remove("hidden");
-    btnSignOut.classList.remove("hidden");
-    adminUserEmail.textContent = user.email || user.uid;
     startListeners();
   } else {
     stopListeners();
+    adminSection.classList.add("hidden");
+    if (pendingUserEmail) pendingUserEmail.textContent = user.email || user.uid;
+    accessPendingSection?.classList.remove("hidden");
+  }
+}
+
+onAuthStateChanged(auth, (user) => {
+  if (user) {
+    handleSignedInUser(user);
+  } else {
+    stopListeners();
     authSection.classList.remove("hidden");
+    accessPendingSection?.classList.add("hidden");
     adminSection.classList.add("hidden");
     btnSignOut.classList.add("hidden");
     adminUserEmail.textContent = "";
