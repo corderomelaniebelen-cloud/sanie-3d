@@ -168,11 +168,6 @@ function buildA4ReceiptHtml(order) {
   const total = calcOrderTotal(order);
   const totalUnits = calcOrderUnits(order);
   const items = getNormalizedItems(order);
-  const isPaid = Boolean(order.paid);
-
-  const paymentBadgeHtml = isPaid
-    ? `<span class="rcp-pay-badge paid">✓ ABONADO</span>`
-    : `<span class="rcp-pay-badge pending">PAGO PENDIENTE</span>`;
 
   const rowsHtml = items
     .map((it) => {
@@ -216,7 +211,6 @@ function buildA4ReceiptHtml(order) {
           <div class="rcp-doc-box">
             <span class="rcp-doc-label">COMPROBANTE DE PEDIDO</span>
             <strong class="mono rcp-doc-num">${escapeHtml(numStr)}</strong>
-            <div style="margin-top:6px;">${paymentBadgeHtml}</div>
           </div>
         </header>
 
@@ -249,10 +243,7 @@ function buildA4ReceiptHtml(order) {
         ${notesHtml}
 
         <footer class="rcp-total-bar">
-          <div>
-            <div class="rcp-units-info">${items.length} ${items.length === 1 ? "ítem" : "ítems"} · ${escapeHtml(formatQuantity(totalUnits))} ${totalUnits === 1 ? "unidad" : "unidades"}</div>
-            <div class="rcp-pay-footnote">${isPaid ? "Estado de pago: Abonado" : "Estado de pago: Pendiente"}</div>
-          </div>
+          <div class="rcp-units-info">${items.length} ${items.length === 1 ? "ítem" : "ítems"} · ${escapeHtml(formatQuantity(totalUnits))} ${totalUnits === 1 ? "unidad" : "unidades"}</div>
           <div class="rcp-grand-total">
             <span>TOTAL</span>
             <strong class="mono">${escapeHtml(total > 0 ? formatMoneyOrDash(total) : "A cotizar")}</strong>
@@ -280,11 +271,6 @@ function buildTicketReceiptHtml(order) {
   const total = calcOrderTotal(order);
   const totalUnits = calcOrderUnits(order);
   const items = getNormalizedItems(order);
-  const isPaid = Boolean(order.paid);
-
-  const paymentBadgeHtml = isPaid
-    ? `<span class="rcp-pay-badge paid">✓ ABONADO</span>`
-    : `<span class="rcp-pay-badge pending">PAGO PENDIENTE</span>`;
 
   const itemsHtml = items
     .map((it) => {
@@ -328,11 +314,8 @@ function buildTicketReceiptHtml(order) {
         <div class="tkt-divider"></div>
 
         <div class="tkt-order-strip">
-          <div>
-            <span class="rcp-doc-label">PEDIDO</span>
-            <strong class="mono rcp-doc-num">${escapeHtml(numStr)}</strong>
-          </div>
-          ${paymentBadgeHtml}
+          <span class="rcp-doc-label">COMPROBANTE DE PEDIDO</span>
+          <strong class="mono rcp-doc-num">${escapeHtml(numStr)}</strong>
         </div>
 
         <div class="tkt-meta">
@@ -355,7 +338,6 @@ function buildTicketReceiptHtml(order) {
         <div class="tkt-total-box">
           <div class="tkt-total-meta">
             <span>${items.length} ${items.length === 1 ? "ítem" : "ítems"} · ${escapeHtml(formatQuantity(totalUnits))} u.</span>
-            <span>${isPaid ? "✓ ABONADO" : "Pendiente"}</span>
           </div>
           <div class="tkt-total-row">
             <span>TOTAL</span>

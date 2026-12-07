@@ -15,7 +15,7 @@ import {
   todayISO,
   escapeHtml
 } from "./firebase.js?v=20261205";
-import { openReceiptModal } from "./receipt.js?v=20261205";
+import { openReceiptModal } from "./receipt.js?v=20261206b";
 import {
   GoogleAuthProvider,
   signInWithPopup,
