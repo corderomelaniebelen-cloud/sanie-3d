@@ -3366,8 +3366,66 @@ textarea {
   border-color: #166534;
 }
 
+:root[data-theme="dark"] .orders-table tbody tr {
+  background: var(--surface);
+}
+
+:root[data-theme="dark"] .orders-table tbody tr:nth-child(even) {
+  background: #172538;
+}
+
+:root[data-theme="dark"] .orders-table tbody tr:hover {
+  background: #1e3048;
+}
+
+:root[data-theme="dark"] .orders-table tbody tr.row-paid,
+:root[data-theme="dark"] .orders-table tbody tr.row-paid:nth-child(even) {
+  background: #122823;
+}
+
+:root[data-theme="dark"] .orders-table tbody tr.row-paid:hover {
+  background: #16332c;
+}
+
 :root[data-theme="dark"] .orders-table tr.row-paid td {
-  background-color: rgba(22, 163, 74, 0.1);
+  background-color: transparent;
+}
+
+:root[data-theme="dark"] .orders-table thead th.col-days,
+:root[data-theme="dark"] .days-pill.urgent,
+:root[data-theme="dark"] .days-pill.normal {
+  color: #f87171;
+}
+
+:root[data-theme="dark"] .days-pill.overdue {
+  background: rgba(239, 68, 68, 0.22);
+  color: #fca5a5;
+  border: 1px solid rgba(248, 113, 113, 0.38);
+}
+
+:root[data-theme="dark"] .order-item-row {
+  background: rgba(11, 18, 28, 0.7);
+  border-color: #2b405e;
+}
+
+:root[data-theme="dark"] .status-select option {
+  background: #142030;
+  color: #ecf3ff;
+}
+
+:root[data-theme="dark"] .modal-close,
+:root[data-theme="dark"] .qty-stepper button,
+:root[data-theme="dark"] .qty-stepper input {
+  color: var(--ink);
+}
+
+:root[data-theme="dark"] .qty-stepper input {
+  background: var(--surface);
+}
+
+:root[data-theme="dark"] .receipt-preview-wrap {
+  background: #0a111a;
+  border-color: var(--border);
 }
 
 :root[data-theme="dark"] .hero,
